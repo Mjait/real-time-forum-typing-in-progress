@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +27,7 @@
             <!-- Filter Section -->
             <div class="filter-card">
                 <h3 class="sidebar-title">Filter Posts</h3>
-                <form method="GET" action="/post/filter">
+                <form class="filter-form">
                     <div class="filter-grid">
                         <label class="filter-option">
                             <input type="checkbox" name="category-filter" value="technology">
@@ -63,17 +64,16 @@
                 </form>
             </div>
 
-            <!-- Posts Container -->
             <div class="posts-container">
-            
+                
             </div>
         </div>
 
         <div class="sidebar">
-            <!-- Welcome Card -->
             <div class="sidebar-card welcome-card">
                 <h3 class="sidebar-title">Welcome!</h3>
-                <p style="font-size: 0.875rem; opacity: 0.9;">Join our community to share your thoughts and connect with others.</p>
+                <p style="font-size: 0.875rem; opacity: 0.9;">Join our community to share your thoughts and connect with
+                    others.</p>
             </div>
 
             <!-- Create Post Card -->
@@ -81,7 +81,7 @@
                 <div class="create-post-toggle">
                     <span>✏️ Create Post</span>
                 </div>
-                <form class="create-form" method="POST" action="/post/create">
+                <form class="create-form">
                     <textarea name="content" placeholder="What's on your mind?" maxlength="500" required></textarea>
                     <div class="form-section">
                         <h4>Categories:</h4>
@@ -137,4 +137,5 @@
     </main>
 </body>
 <script type="module" src="../static/js/main.js"></script>
+
 </html>

@@ -1,107 +1,95 @@
-{{ define "posts" }}
-
 <section class="posts-container">
-    <h2 class="posts-title">All Posts</h2>
-
-    {{if .posts}}
-    {{range .posts}}
-    <article class="forum-post" data-post-id="{{.ID}}">
-        <div class="post-header">
-            <span class="post-author">{{.Author.UserName}} </span>
-            <span class="post-date">{{.CreatedAt.Format "Jan 02, 2006 15:04"}}</span>
-        </div>
-
-        <div class="post-content">{{.Content}}</div>
-
-        <div class="post-footer">
-            <div class="post-categories">
-                {{range .Categories}}
-                <span class="category-badge">{{.Name}}</span>
-                {{end}}
+    <!-- Single Post Card -->
+    <div class="post-card" data-post-id="123">
+        <div class="post-content">
+            <div class="post-header">
+                <span class="post-author">u/john_doe</span>
+                <span>•</span>
+                <span class="post-time">2 hours ago</span>
             </div>
-            <div class="post-stats">
-                {{if $.isAuthenticated}}
-                <!-- Like Button -->
-                <form method="POST" action="/post/reaction" class="reaction-form">
-                    <input type="hidden" name="postId" value="{{.ID}}">
-                    <input type="hidden" name="isLike" value="1">
-                    <button type="submit" class="reaction-btn like-btn">
-                        <span>👍</span>
-                        <span class="count">{{.LikeCount}}</span>
-                    </button>
-                </form>
 
-                <!-- Dislike Button -->
-                <form method="POST" action="/post/reaction" class="reaction-form">
-                    <input type="hidden" name="postId" value="{{.ID}}">
-                    <input type="hidden" name="isLike" value="0">
-                    <button type="submit" class="reaction-btn dislike-btn">
-                        <span>👎</span>
-                        <span class="count">{{.DislikeCount}}</span>
-                    </button>
-                </form>
+            <div class="post-text">
+                Just finished building my first React app! The learning curve was steep but totally worth
+                it. Any tips for optimizing performance?
+            </div>
 
-                <!-- Comments Toggle -->
-                <button type="submit" class="reaction-btn comments-btn">
-                    <span>💬</span>
-                    <span class="count">{{len .Comments}}</span>
-                </button>
-                <!-- </form> -->
-                {{else}}
-                <span class="likes">👍 {{.LikeCount}}</span>
-                <span class="dislikes">👎 {{.DislikeCount}}</span>
-                <span class="comments">💬 {{len .Comments}} comments</span>
-                {{end}}
+            <div class="post-footer">
+                <div class="post-categories">
+                    <span class="category-badge">Technology</span>
+                    <span class="category-badge">General</span>
+                </div>
+
+                <div class="post-actions">
+                    <button class="action-btn upvote" data-action="like">
+                        <span>↑</span>
+                        <span class="count">24</span>
+                    </button>
+                    <button class="action-btn downvote" data-action="dislike">
+                        <span>↓</span>
+                        <span class="count">2</span>
+                    </button>
+                    <button class="action-btn comment-toggle">
+                        <span>💬</span>
+                        <span class="count">8</span>
+                    </button>
+                </div>
             </div>
         </div>
-        <!-- Comment Form -->
-        {{if $.isAuthenticated}}
-        <div class="comment-form">
-            <form method="POST" action="/comment/create">
-                <input type="hidden" name="postId" value="{{.ID}}">
-                <textarea name="content" placeholder="Add a comment..." required maxlength="100"></textarea>
-                <button type="submit">Post Comment</button>
-            </form>
-        </div>
-        {{end}}
-        <!-- Comment List -->
-        <div class="comment-section">
-            {{range .Comments}}
-            <div class="comment">
-                <span class="comment-author">{{.Author.UserName}}</span>
-                <span class="post-date">{{.CreatedAt.Format "Jan 02, 2006 15:04"}}</span>
-                <p class="comment-content">{{.Content}}</p>
-                {{if $.isAuthenticated}}
-                <!-- Like Button -->
-                <form method="POST" action="/comment/reaction" class="reaction-form">
-                    <input type="hidden" name="CommentID" value="{{.ID}}">
-                    <input type="hidden" name="isLike" value="1">
-                    <button type="submit" class="reaction-btn like-btn">
-                        <span>👍</span>
-                        <span class="count">{{.LikeCount}}</span>
-                    </button>
-                </form>
-                <!-- Dislike Button -->
-                <form method="POST" action="/comment/reaction" class="reaction-form">
-                    <input type="hidden" name="CommentID" value="{{.ID}}">
-                    <input type="hidden" name="isLike" value="0">
-                    <button type="submit" class="reaction-btn dislike-btn">
-                        <span>👎</span>
-                        <span class="count">{{.DislikeCount}}</span>
-                    </button>
-                </form>
-                {{else}}
-                <span class="likes">👍 {{.LikeCount}}</span>
-                <span class="dislikes">👎 {{.DislikeCount}}</span>
-                {{end}}
 
+        <!-- Comments Section (initially hidden) -->
+        <div class="comments-section" style="display: none;">
+            <div class="comment-form">
+                <textarea placeholder="Add a comment..." rows="3"></textarea>
+                <button class="btn btn-sm">Comment</button>
             </div>
-            {{end}}
+
+            <div class="comments-list">
+                <!-- Single Comment -->
+                <div class="comment" data-comment-id="456">
+                    <div class="comment-header">
+                        <span class="comment-author">u/react_dev</span>
+                        <span>•</span>
+                        <span class="comment-time">1 hour ago</span>
+                    </div>
+                    <div class="comment-text">
+                        Try using React.memo for component optimization and lazy loading for routes!
+                    </div>
+                    <div class="comment-actions">
+                        <button class="action-btn upvote comment-upvote" data-action="like">
+                            <span>↑</span>
+                            <span class="count">5</span>
+                        </button>
+                        <button class="action-btn downvote comment-downvote" data-action="dislike">
+                            <span>↓</span>
+                            <span class="count">0</span>
+                        </button>
+                        <button class="action-btn reply-btn">Reply</button>
+                    </div>
+                </div>
+
+                <!-- Another Comment -->
+                <div class="comment" data-comment-id="789">
+                    <div class="comment-header">
+                        <span class="comment-author">u/web_master</span>
+                        <span>•</span>
+                        <span class="comment-time">30 minutes ago</span>
+                    </div>
+                    <div class="comment-text">
+                        Also consider using the React DevTools profiler to identify performance bottlenecks.
+                    </div>
+                    <div class="comment-actions">
+                        <button class="action-btn upvote comment-upvote" data-action="like">
+                            <span>↑</span>
+                            <span class="count">12</span>
+                        </button>
+                        <button class="action-btn downvote comment-downvote" data-action="dislike">
+                            <span>↓</span>
+                            <span class="count">1</span>
+                        </button>
+                        <button class="action-btn reply-btn">Reply</button>
+                    </div>
+                </div>
+            </div>
         </div>
-    </article>
-    {{end}}
-    {{else}}
-    <p>No posts available.</p>
-    {{end}}
+    </div>
 </section>
-{{end}}
