@@ -16,7 +16,7 @@ var tmpl1 *template.Template
 
 func init() {
 	var err error
-	tmpl1, err = template.ParseGlob("./templates/*.html")
+	tmpl1, err = template.ParseGlob("./infrastructure/ui/template/*.html")
 	if err != nil {
 		log.Printf("Warning: Failed to initialize templates: %v", err)
 	}
@@ -63,6 +63,7 @@ func MyServer(db *sql.DB) *http.Server {
 	mux.HandleFunc("/comment/reaction", middleware.VerifiedAuth(comment_controller.HandleReactToComment))
 	mux.HandleFunc("/comment/create", middleware.VerifiedAuth(comment_controller.HandleCreateComment))
 	mux.HandleFunc("/", auth_controller.HandleRoot)
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("infrastructure/ui/static"))))
 
 	server := &http.Server{
 		Addr:    ":8080",

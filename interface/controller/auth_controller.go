@@ -3,7 +3,6 @@ package controller
 import (
 	"html/template"
 	"net/http"
-	"strings"
 
 	"forum/domain/entity"
 	"forum/usecase"
@@ -113,28 +112,6 @@ func (c *AuthController) HandleMainPage(w http.ResponseWriter, r *http.Request) 
 func (c *AuthController) HandleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/" && r.Method == http.MethodGet {
 		c.ShowMainPage(w, r)
-	} else if strings.HasPrefix(r.URL.Path, "/static/") {
-		switch r.URL.Path {
-		case "/static/css/layout.css", "/static/css/login.css", "/static/css/posts.css", "/static/css/register.css", "/static/css/error.css":
-			http.StripPrefix("/static/", http.FileServer(http.Dir("static"))).ServeHTTP(w, r)
-
-		case "/static/", "/static/css/", "/static/images/":
-			c.ShowErrorPage(w, ErrorMessage{
-				StatusCode: http.StatusForbidden,
-				Error:      "StatusForbidden",
-			})
-
-		default:
-			c.ShowErrorPage(w, ErrorMessage{
-				StatusCode: http.StatusNotFound,
-				Error:      "Page Not Found",
-			})
-		}
-	} else {
-		c.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusNotFound,
-			Error:      "Page Not Found",
-		})
 	}
 }
 

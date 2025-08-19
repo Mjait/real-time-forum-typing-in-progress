@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <title>Forum</title>
+</head>
+
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="logo-section">
+                <a href="/" class="logo-box">Forum</a>
+            </div>
+            <div class="auth-buttons">
+                <a href="/login">Login</a>
+                <a href="/signup">Sign Up</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="content-area">
+            <!-- Filter Section -->
+            <div class="filter-card">
+                <h3 class="sidebar-title">Filter Posts</h3>
+                <form method="GET" action="/post/filter">
+                    <div class="filter-grid">
+                        <label class="filter-option">
+                            <input type="checkbox" name="category-filter" value="technology">
+                            <span>Technology</span>
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="category-filter" value="gaming">
+                            <span>Gaming</span>
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="category-filter" value="science">
+                            <span>Science</span>
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="category-filter" value="art & creativity">
+                            <span>Art & Creativity</span>
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="category-filter" value="general">
+                            <span>General</span>
+                        </label>
+                    </div>
+                    <div class="filter-grid">
+                        <label class="filter-option">
+                            <input type="radio" name="postFilter" value="myPosts">
+                            <span>My Posts</span>
+                        </label>
+                        <label class="filter-option">
+                            <input type="radio" name="postFilter" value="likedPosts">
+                            <span>Liked Posts</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn filter-posts">Apply Filters</button>
+                </form>
+            </div>
+
+            <!-- Posts Container -->
+            <div class="posts-container">
+            
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <!-- Welcome Card -->
+            <div class="sidebar-card welcome-card">
+                <h3 class="sidebar-title">Welcome!</h3>
+                <p style="font-size: 0.875rem; opacity: 0.9;">Join our community to share your thoughts and connect with others.</p>
+            </div>
+
+            <!-- Create Post Card -->
+            <div class="create-post-card">
+                <div class="create-post-toggle">
+                    <span>✏️ Create Post</span>
+                </div>
+                <form class="create-form" method="POST" action="/post/create">
+                    <textarea name="content" placeholder="What's on your mind?" maxlength="500" required></textarea>
+                    <div class="form-section">
+                        <h4>Categories:</h4>
+                        <div class="category-grid">
+                            <label class="category-tag">
+                                <input type="checkbox" name="categories" value="technology">
+                                <span>Technology</span>
+                            </label>
+                            <label class="category-tag">
+                                <input type="checkbox" name="categories" value="gaming">
+                                <span>Gaming</span>
+                            </label>
+                            <label class="category-tag">
+                                <input type="checkbox" name="categories" value="science">
+                                <span>Science</span>
+                            </label>
+                            <label class="category-tag">
+                                <input type="checkbox" name="categories" value="art & creativity">
+                                <span>Art & Creativity</span>
+                            </label>
+                            <label class="category-tag">
+                                <input type="checkbox" name="categories" value="general">
+                                <span>General</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn create-post">Post</button>
+                        <button type="button" class="btn cancel-create-Post">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Community Stats -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">Community Stats</h3>
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.875rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Total Posts:</span>
+                        <span style="font-weight: 600;">1,247</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Active Users:</span>
+                        <span style="font-weight: 600;">89</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Total Comments:</span>
+                        <span style="font-weight: 600;">5,891</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+<script type="module" src="../static/js/main.js"></script>
+</html>
