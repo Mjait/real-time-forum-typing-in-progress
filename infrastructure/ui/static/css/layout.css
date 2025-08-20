@@ -122,6 +122,10 @@ main {
 
 /* Sidebar */
 .sidebar {
+    position: sticky;
+    top: 68px;
+    height: calc(100vh - 68px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -364,22 +368,22 @@ main {
 }
 
 .post-footer {
-   display: flex;
-   justify-content: space-between;
-   align-items: flex-start;
-   gap: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
 }
 
 .post-categories {
-   display: flex;
-   gap: 6px;
-   flex-wrap: wrap;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 .post-actions {
-   display: flex;
-   gap: 12px;
-   align-items: center;
+    display: flex;
+    gap: 12px;
+    align-items: center;
 }
 
 .category-badge {
@@ -529,4 +533,56 @@ main {
         border-right: none;
         border-radius: 0;
     }
+}
+
+.friends-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.friend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.friend-item:hover {
+    background: var(--bg-secondary);
+}
+
+.friend-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.friend-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.friend-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.friend-status {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.friend-status.online {
+    color: var(--success);
 }

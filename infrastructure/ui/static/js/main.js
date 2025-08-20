@@ -1,3 +1,4 @@
+import { Friend } from './friend.js'
 import { Post } from './post.js'
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -6,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // fetch some posts from the api for the feed
     fetchPosts(0, 15)
+    fetchFriends()
 
     createToggle.addEventListener('click', () => {
         toggleCreateForm()
@@ -57,6 +59,46 @@ document.addEventListener('DOMContentLoaded', () => {
         posts.forEach(post => {
             addPostToFeed(post)
         });
+    }
+
+    async function fetchFriends() {
+        const f = new Friend()
+        try {
+            const friends = await f.getAllFriends()
+            friends.forEach(friend => {
+                console.log(friend);
+
+                displayFriend(friend)
+            })
+        } catch (e) {
+            console.error(e)
+        }
+    }
+
+    function displayFriend(friend) {
+        const friendsContainer = document.querySelector('.friends-container')
+
+        const friendItem = document.createElement('div')
+        friendItem.className = 'friend-item'
+
+        const friendAvatar = document.createElement('div')
+        friendAvatar.className = 'friend-avatar'
+        friendAvatar.textContent = friend.fullName.substring(0, 2).toUpperCase()
+
+        const friendInfo = document.createElement('div')
+        friendInfo.className = 'friend-info'
+
+        const friendName = document.createElement('span')
+        friendName.className = 'friend-name'
+        friendName.textContent = friend.fullName
+
+        const friendStatus = document.createElement('span')
+        friendStatus.className = 'friend-status online'
+        friendStatus.textContent = 'Online'
+
+        friendInfo.append(friendName, friendStatus)
+        friendItem.append(friendAvatar, friendInfo)
+        friendsContainer.appendChild(friendItem)
     }
 
     function addPostToFeed(post, newPost = false) {

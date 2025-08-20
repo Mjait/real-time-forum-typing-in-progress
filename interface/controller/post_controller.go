@@ -212,12 +212,13 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 	selectedCategoryNames := r.URL.Query()["category-filter"]
 	Radio := r.URL.Query().Get("postFilter")
 	var likedPosts, myPosts bool = false, false
-	if Radio == "myPosts" {
+	switch Radio {
+	case "myPosts":
 		myPosts = true
-	} else if Radio == "likedPosts" {
+	case "likedPosts":
 		likedPosts = true
-	} else if Radio == "" {
-	} else {
+	case "":
+	default:
 		pc.ShowErrorPage(w, ErrorMessage{
 			StatusCode: http.StatusBadRequest,
 			Error:      "Unavailable Filter",
@@ -228,7 +229,7 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 	hasFilters := len(selectedCategoryNames) > 0 || myPosts || likedPosts
 	if !hasFilters {
 		pc.renderTemplate(w, "layout.html", map[string]interface{}{
-			"form_error":      errors.New("No filter is selected"),
+			"form_error":      errors.New("no filter is selected"),
 			"posts":           posts,
 			"username":        username,
 			"isAuthenticated": isAuthenticated,
