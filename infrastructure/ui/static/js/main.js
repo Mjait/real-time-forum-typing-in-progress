@@ -27,15 +27,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const result = await p.getPostsByFilter(categoriesFilter, postsFilter)
+            if (result == null) {
+                return
+            }
             const feed = document.querySelector('.posts-container')
-            console.log(result);
-            
             feed.innerHTML = ``
             result.forEach(post => {
                 addPostToFeed(post)
             })
         } catch (e) {
-            showNotication(e)
+            console.log(e);
+            showNotification(e)
         }
     })
 
@@ -46,12 +48,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const categories = formData.getAll('categories')
         let postContent = formData.get('content')
         if (categories.length == 0) {
-            showNotication('Please pick atleast one category for your post.')
+            showNotification('Please pick atleast one category for your post.')
             return
         }
         postContent = postContent.trim()
         if (postContent.length == 0) {
-            showNotication('Post can\'t be empty.')
+            showNotification('Post can\'t be empty.')
             return
         }
         const post = new Post(postContent, categories)
@@ -59,10 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const result = await post.createPost()
             addPostToFeed(result, true)
         } catch (e) {
-            showNotication(e, 'Post Failed')
+            showNotification(e, 'Post Failed')
             return
         }
-        showNotication('Post was successfuly created', 'successfuly')
+        showNotification('Post was successfuly created', 'successfuly')
     })
 
     function toggleCreateForm() {
@@ -128,9 +130,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const date = new Date(post.created_at).toDateString()
 
+        console.log(post.user_name);
+
+        let user_name = post.user_name
+        if (post.user_name == undefined || post.user_name == '') {
+            user_name = post.author.user_name
+        }
+
         const header = document.createElement('div')
         header.className = 'post-header'
-        header.innerHTML = `<span class="post-author">u/${post.user_name}</span><span>•</span><span class="post-time">${date}</span>`
+        header.innerHTML = `<span class="post-author">u/${user_name}</span><span>•</span><span class="post-time">${date}</span>`
 
         const text = document.createElement('div')
         text.className = 'post-text'
@@ -141,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const categories = document.createElement('div')
         categories.className = 'post-categories'
         post.categories.forEach(category => {
-            categories.innerHTML += `<span class="category-badge">${category.name}</span>`
+            categories.innerHTML += `<span class="category-badge">${category}</span>`
         })
 
         const actions = document.createElement('div')
@@ -162,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function showNotication(message, title) {
+    function showNotification(message, title) {
         const notification = document.querySelector('.notification');
         notification.style.display = 'flex'
         notification.innerHTML = `

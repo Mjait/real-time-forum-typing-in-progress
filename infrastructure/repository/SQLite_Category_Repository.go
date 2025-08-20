@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
-	"time"
 
 	"forum/domain/entity"
 	custom_errors "forum/domain/errors"
@@ -23,12 +22,11 @@ func NewSQLiteCategoryRepository(db *sql.DB) repository.CategoryRepository {
 
 func (r *SQLiteCategoryRepository) Create(category *entity.Category) error {
 	category.ID = uuid.New()
-	category.CreatedAt = time.Now()
 
-	query := `INSERT INTO categories (id, name, created_at)
-			  VALUES (?, ?, ?, ?)`
+	query := `INSERT INTO categories (id, name)
+			  VALUES (?, ?)`
 
-	_, err := r.db.Exec(query, category.ID.String(), category.Name, category.CreatedAt)
+	_, err := r.db.Exec(query, category.ID.String(), category.Name)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
 			return custom_errors.ErrCategoryExists
@@ -39,14 +37,14 @@ func (r *SQLiteCategoryRepository) Create(category *entity.Category) error {
 }
 
 func (r *SQLiteCategoryRepository) GetByID(categoryID *uuid.UUID) (*entity.Category, error) {
-	query := `SELECT id, name, created_at FROM categories WHERE id = ?`
+	query := `SELECT id, name FROM categories WHERE id = ?`
 
 	row := r.db.QueryRow(query, categoryID.String())
 
 	category := &entity.Category{}
 	var idStr string
 
-	err := row.Scan(&idStr, &category.Name, &category.CreatedAt)
+	err := row.Scan(&idStr, &category.Name)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, custom_errors.ErrCategoryNotFound
@@ -63,14 +61,14 @@ func (r *SQLiteCategoryRepository) GetByID(categoryID *uuid.UUID) (*entity.Categ
 }
 
 func (r *SQLiteCategoryRepository) GetByName(name string) (*entity.Category, error) {
-	query := `SELECT id, name, created_at FROM categories WHERE name = ?`
+	query := `SELECT id, name FROM categories WHERE name = ?`
 
 	row := r.db.QueryRow(query, name)
 
 	category := &entity.Category{}
 	var idStr string
 
-	err := row.Scan(&idStr, &category.Name, &category.CreatedAt)
+	err := row.Scan(&idStr, &category.Name)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, custom_errors.ErrCategoryNotFound
@@ -87,7 +85,7 @@ func (r *SQLiteCategoryRepository) GetByName(name string) (*entity.Category, err
 }
 
 func (r *SQLiteCategoryRepository) GetAll() ([]*entity.Category, error) {
-	query := `SELECT id, name, created_at FROM categories ORDER BY name ASC`
+	query := `SELECT id, name FROM categories ORDER BY name ASC`
 
 	rows, err := r.db.Query(query)
 	if err != nil {
@@ -101,7 +99,7 @@ func (r *SQLiteCategoryRepository) GetAll() ([]*entity.Category, error) {
 		category := &entity.Category{}
 		var idStr string
 
-		err := rows.Scan(&idStr, &category.Name, &category.CreatedAt)
+		err := rows.Scan(&idStr, &category.Name)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", custom_errors.ErrDatabaseError, err)
 		}
@@ -112,7 +110,7 @@ func (r *SQLiteCategoryRepository) GetAll() ([]*entity.Category, error) {
 		}
 
 		categories = append(categories, category)
-		
+
 	}
 
 	return categories, nil
@@ -174,10 +172,10 @@ func (r *SQLiteCategoryRepository) CheckNameExists(name string) (bool, error) {
 }
 
 func (r *SQLiteCategoryRepository) GetWithPostCount() ([]*entity.Category, error) {
-	query := `SELECT c.id, c.name, c.created_at, COUNT(pc.post_id) as post_count
+	query := `SELECT c.id, c.name, COUNT(pc.post_id) as post_count
 			  FROM categories c 
 			  LEFT JOIN post_categories pc ON c.id = pc.category_id 
-			  GROUP BY c.id, c.name, c.created_at 
+			  GROUP BY c.id, c.name
 			  ORDER BY c.name ASC`
 
 	rows, err := r.db.Query(query)
@@ -193,7 +191,7 @@ func (r *SQLiteCategoryRepository) GetWithPostCount() ([]*entity.Category, error
 		var idStr string
 		var postCount int
 
-		err := rows.Scan(&idStr, &category.Name, &category.CreatedAt, &postCount)
+		err := rows.Scan(&idStr, &category.Name, &postCount)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", custom_errors.ErrDatabaseError, err)
 		}
