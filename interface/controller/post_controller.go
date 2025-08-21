@@ -131,18 +131,10 @@ func (pc PostController) HandleReactToPost(w http.ResponseWriter, r *http.Reques
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	} else if err != nil {
-		pc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Unexpected Error While Reading Cookie",
-		})
 		return
 	}
 
 	if r.Method != http.MethodPost {
-		pc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method not allowed",
-		})
 		return
 	}
 	id := r.FormValue("postId")
@@ -193,7 +185,6 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 		likedPosts = true
 	case "":
 	default:
-
 		return
 	}
 
@@ -211,6 +202,7 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 	var selectedIDs []uuid.UUID
 	selectedMap := make(map[string]bool)
 	for _, selected := range selectedCategoryNames {
+		_, selected, _ := strings.Cut(selected, "category-filter=")
 		found := false
 		for _, cat := range categories {
 			if cat.Name == selected {
@@ -234,8 +226,10 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 
 	filteredPosts, err := pc.postService.GetFilteredPostsWithDetails(*filter)
 	if err != nil {
+		log.Print(err)
 		return
 	}
+	log.Print(filteredPosts)
 
 	json.NewEncoder(w).Encode(filteredPosts)
 }

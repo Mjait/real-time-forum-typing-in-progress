@@ -3,19 +3,15 @@ export class Friend {
 
     }
 
-    async getAllFriends(isMock = true) {
-        if (isMock) {
-            return [
-                { fullName: "Abdnour Boudchar", },
-                { fullName: "Mohammed Mait" },
-                { fullName: "Carl Jung" }
-            ]
-        }
+    async getAllFriends() {
         try {
             const response = fetch('/friends')
+            if (response.status === 401) {
+                throw new Error("UNAUTHORIZED")
+            }
             return await response.json()
         } catch (error) {
-            console.error('Failed to fetch friends:', error)
+            throw new Error("Failed to fetch friends:", error)
         }
     }
 }

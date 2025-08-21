@@ -1,16 +1,19 @@
 export class Post {
-    constructor(content, selectedCategories) {
-        this.content = content
-        this.categories = selectedCategories
+    constructor() {
     }
 
-    async createPost() {
+    async createPost(content, categories) {
         try {
             const response = await fetch('/post/create', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ content: this.content, categories: this.categories })
+                body: JSON.stringify({ content: content, categories: categories })
             })
+
+            if (response.status === 401) {
+                throw new Error("UNAUTHORIZED")
+            }
+
             if (!response.ok) {
                 throw new Error(`${response.statusText}`);
             }
@@ -31,8 +34,10 @@ export class Post {
     }
 
     async getPostsByFilter(categoriesFilter, postsFilter) {
+        const params = new URLSearchParams()
+        categoriesFilter.forEach(category => params.append('category-filter', category));
         try {
-            const response = await fetch(`/post/filter?category-filter=${categoriesFilter}&postFilter=${postsFilter}`, {
+            const response = await fetch(`/post/filter?category-filter=${params}&postFilter=${postsFilter}`, {
                 method: 'GET',
                 headers: { 'content-type': 'application/json' }
             })
@@ -41,4 +46,44 @@ export class Post {
             throw new Error(e)
         }
     }
+
+    async reactToPost(postId, reaction) {
+        try {
+            const response = await fetch(`/post/${reaction}/?postId=${postId}`, {
+                method: 'PATCH',
+                headers: { 'content-type': 'application/json' },
+            })
+            if (response.status === 401) {
+                throw new Error("UNAUTHORIZED")
+            }
+            return await response.json()
+        } catch (e) {
+            throw new Error(e)
+        }
+    }
+
+    async getPostComments(postId) {
+        try {
+            const response = await fetch(`/post/comments/?postId=${postId}`, {
+                method: 'GET',
+                headers: { 'content-type': 'application/json' },
+            })
+            return await response.json()
+        } catch (e) {
+            throw new Error(e)
+        }
+    }
+
+    // async commentPost(postId, content) {
+    //     try {
+    //         const response = await fetch('/post/create', {
+    //             method: 'POST',
+    //             headers: { 'content-type': 'application/json' },
+    //             body: JSON.stringify({ postId: postId, content: content })
+    //         })
+    //         return await response.json()
+    //     } catch (e) {
+    //         throw new Error(e)
+    //     }
+    // }
 }

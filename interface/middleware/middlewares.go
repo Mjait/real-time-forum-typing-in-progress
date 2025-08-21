@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net/http"
 
@@ -20,7 +21,8 @@ func (m *AuthMiddleware) VerifiedAuth(next http.HandlerFunc) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie("session_token")
 		if err != nil {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			w.WriteHeader(http.StatusUnauthorized)
+			json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized"})
 			return
 		}
 
@@ -67,7 +69,8 @@ func (m *AuthMiddleware) GuestOnly(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized"})
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
 	})
 }
 
