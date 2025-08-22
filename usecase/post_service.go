@@ -96,6 +96,7 @@ func (ps *PostService) CreatePost(token string, content string, categoryIDs []*u
 		return nil, errors.New("you have to select one category at least")
 	}
 
+	var categories []string
 	for _, categoryID := range categoryIDs {
 		category, err := ps.categoryRepo.GetByID(categoryID)
 		if err != nil {
@@ -104,12 +105,15 @@ func (ps *PostService) CreatePost(token string, content string, categoryIDs []*u
 		if category == nil {
 			return nil, errors.New("one or more categories does not exist")
 		}
+		categories = append(categories, category.Name)
 	}
 
 	post := &entity.Post{
-		UserID:    user.ID,
-		Content:   content,
-		CreatedAt: time.Now(),
+		UserID:     user.ID,
+		Username:   user.UserName,
+		Content:    content,
+		Categories: categories,
+		CreatedAt:  time.Now(),
 	}
 
 	// Create and associate the categories to the post

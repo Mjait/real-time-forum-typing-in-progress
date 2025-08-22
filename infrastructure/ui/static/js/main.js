@@ -23,15 +23,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData(e.target)
         const categoriesFilter = formData.getAll('category-filter')
         const postsFilter = formData.getAll('postFilter')
-
         const p = new Post()
-        const result = await p.getPostsByFilter(categoriesFilter, postsFilter)
-        if (result.succes = true) {
-            const feed = document.getElementById('posts-container')
-            feed.innerHTML = ''
+
+        try {
+            const result = await p.getPostsByFilter(categoriesFilter, postsFilter)
+            const feed = document.querySelector('.posts-container')
+            console.log(result);
+            
+            feed.innerHTML = ``
             result.forEach(post => {
                 addPostToFeed(post)
             })
+        } catch (e) {
+            showNotication(e)
         }
     })
 
@@ -40,12 +44,25 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault()
         const formData = new FormData(e.target)
         const categories = formData.getAll('categories')
-        const postContent = formData.get('content')
-        const post = new Post(postContent, categories)
-        const result = await post.createPost()
-        if (result.success = true) {
-            addPostToFeed(result, true)
+        let postContent = formData.get('content')
+        if (categories.length == 0) {
+            showNotication('Please pick atleast one category for your post.')
+            return
         }
+        postContent = postContent.trim()
+        if (postContent.length == 0) {
+            showNotication('Post can\'t be empty.')
+            return
+        }
+        const post = new Post(postContent, categories)
+        try {
+            const result = await post.createPost()
+            addPostToFeed(result, true)
+        } catch (e) {
+            showNotication(e, 'Post Failed')
+            return
+        }
+        showNotication('Post was successfuly created', 'successfuly')
     })
 
     function toggleCreateForm() {
@@ -109,9 +126,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const postContent = document.createElement('div')
         postContent.className = 'post-content'
 
+        const date = new Date(post.created_at).toDateString()
+
         const header = document.createElement('div')
         header.className = 'post-header'
-        header.innerHTML = `<span class="post-author">u/${post.author.username}</span><span>•</span><span class="post-time">${post.created_at}</span>`
+        header.innerHTML = `<span class="post-author">u/${post.user_name}</span><span>•</span><span class="post-time">${date}</span>`
 
         const text = document.createElement('div')
         text.className = 'post-text'
@@ -121,15 +140,15 @@ document.addEventListener('DOMContentLoaded', () => {
         footer.className = 'post-footer'
         const categories = document.createElement('div')
         categories.className = 'post-categories'
-        post.categories.forEach(c => {
-            categories.innerHTML += `<span class="category-badge">${c.name}</span>`
+        post.categories.forEach(category => {
+            categories.innerHTML += `<span class="category-badge">${category.name}</span>`
         })
 
         const actions = document.createElement('div')
         actions.className = 'post-actions'
-        actions.innerHTML = `<button class="action-btn upvote" data-action="like"><span>↑</span><span class="count">21</span>
-        <button class="action-btn downvote data-action="dislike"><span>↓</span><span class="count">11</span>
-        <button class="action-btn comment-toggle"><span>💬</span><span class="count">8</span>`
+        actions.innerHTML = `<button class="action-btn upvote" data-action="like"><span>↑</span><span class="count">0</span>
+        <button class="action-btn downvote data-action="dislike"><span>↓</span><span class="count">0</span>
+        <button class="action-btn comment-toggle"><span>💬</span><span class="count">0</span>`
 
         footer.append(actions, categories)
 
@@ -141,5 +160,21 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             document.querySelector('.posts-container').append(postCard)
         }
+    }
+
+    function showNotication(message, title) {
+        const notification = document.querySelector('.notification');
+        notification.style.display = 'flex'
+        notification.innerHTML = `
+            <div class="notification-icon">✕</div>
+            <div class="notification-content">
+                <div class="notification-title">${title}</div>
+                <div class="notification-message">${message}</div>
+            </div>
+        `
+        setTimeout(() => {
+            notification.style.display = 'none';
+        }, 2500);
+
     }
 })
