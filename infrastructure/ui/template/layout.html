@@ -6,23 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../static/css/layout.css">
-    <title>Forum</title>
+    <title>Foroom</title>
 </head>
 
 <body>
     <header class="navbar">
         <div class="nav-container">
             <div class="logo-section">
-                <a href="/" class="logo-box">Forum</a>
-            </div>
-            <div class="auth-buttons">
-                <a href="/login">Login</a>
-                <a href="/signup">Sign Up</a>
+                <a href="/" class="logo-box">Foroom</a>
             </div>
         </div>
     </header>
 
     <main>
+        <div class="notification"></div>
         <div class="content-area">
             <!-- Filter Section -->
             <div class="filter-card">
@@ -88,7 +85,7 @@
                         <div class="category-grid">
                             <label class="category-tag">
                                 <input type="checkbox" name="categories" value="technology">
-                                <span>Technology</span>
+                                <span>technology</span>
                             </label>
                             <label class="category-tag">
                                 <input type="checkbox" name="categories" value="gaming">
@@ -113,25 +110,6 @@
                         <button type="button" class="btn cancel-create-Post">Cancel</button>
                     </div>
                 </form>
-            </div>
-
-            <!-- Community Stats -->
-            <div class="sidebar-card">
-                <h3 class="sidebar-title">Community Stats</h3>
-                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.875rem;">
-                    <div style="display: flex; justify-content: space-between;">
-                        <span>Total Posts:</span>
-                        <span style="font-weight: 600;">1,247</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between;">
-                        <span>Active Users:</span>
-                        <span style="font-weight: 600;">89</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between;">
-                        <span>Total Comments:</span>
-                        <span style="font-weight: 600;">5,891</span>
-                    </div>
-                </div>
             </div>
 
             <div class="sidebar-card friends-list">

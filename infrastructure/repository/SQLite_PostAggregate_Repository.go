@@ -111,11 +111,16 @@ func (r *SQLitePostAggregateRepository) GetPostWithAllDetails(postID uuid.UUID) 
 		return nil, err
 	}
 
+	var cats []string
+	for _, c := range categories {
+		cats = append(cats, c.Name)
+	}
+
 	return &entity.PostWithDetails{
 		Post:         *post,
 		Author:       *author,
 		Comments:     comments,
-		Categories:   categories,
+		Categories:   cats,
 		LikeCount:    likes,
 		DislikeCount: dislikes,
 	}, nil
@@ -286,7 +291,11 @@ func (r *SQLitePostAggregateRepository) GetFilteredPostsWithDetails(filter entit
 		// Get categories
 		categories, err := r.postCategoryRepo.GetCategoriesByPostID(postDetails.ID)
 		if err == nil {
-			postDetails.Categories = categories
+			var cats []string
+			for _, c := range categories {
+				cats = append(cats, c.Name)
+			}
+			postDetails.Categories = cats
 		}
 
 		// Get reaction counts

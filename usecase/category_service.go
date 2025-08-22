@@ -34,7 +34,6 @@ func (cs *CategoryService) GetCategoryByName(name string) (*entity.Category, err
 	if name == "" {
 		return nil, errors.New("category name cannot be empty")
 	}
-
 	category, err := cs.categoryRepo.GetByName(name)
 	if err != nil {
 		return nil, err

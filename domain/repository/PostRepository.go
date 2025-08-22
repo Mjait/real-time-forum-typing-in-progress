@@ -16,4 +16,5 @@ type PostRepository interface {
 	Delete(postID uuid.UUID) error
 	GetWithDetails(postID uuid.UUID) (*entity.PostWithDetails, error)
 	GetFiltered(filter entity.PostFilter) ([]*entity.Post, error)
+	GetWithPagination(limit, offset uint32) ([]*entity.Post, error)
 }

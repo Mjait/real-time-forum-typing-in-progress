@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"html/template"
 	"net/http"
 
@@ -60,38 +61,29 @@ func (c *AuthController) HandleSignup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *AuthController) HandleLogin(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet {
-		// If there are query parameters, redirect to clean URL
-		if r.URL.RawQuery != "" {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
-		c.renderTemplate(w, "login.html", nil)
-		return
-	}
-
 	if r.Method != http.MethodPost {
-		c.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method Not Allowed",
-		})
 		return
 	}
 
-	email := r.PostFormValue("email")
-	password := r.PostFormValue("password")
+	type log struct {
+		Email    string `json:"user_name"`
+		Password string `json:"password"`
+	}
+	l := log{}
 
-	token, user, err := c.authService.Login(email, password)
+	json.NewDecoder(r.Body).Decode(&l)
+
+	// email := r.PostFormValue("email")
+	// password := r.PostFormValue("password")
+
+	email := l.Email
+	password := l.Password
+
+	token, _, err := c.authService.Login(email, password)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		c.renderTemplate(w, "login.html", map[string]interface{}{
-			"loginError": err.Error(),
-			"email":      email,
-		})
 		return
 	}
 
-	// Set session cookie
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_token",
 		Value:    token,
@@ -100,9 +92,9 @@ func (c *AuthController) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 	})
 
-	_ = user
-
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
 func (c *AuthController) HandleMainPage(w http.ResponseWriter, r *http.Request) {
