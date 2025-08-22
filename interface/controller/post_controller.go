@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"forum/domain/entity"
@@ -157,23 +158,14 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 	}
 
 	var userID *uuid.UUID
-	// var isAuthenticated bool
-	// var username string
 
 	cookie, err := r.Cookie("session_token")
 	if err == nil {
 		user, err := pc.postService.GetUserFromSessionToken(cookie.Value)
 		if err == nil && user != nil {
-			// isAuthenticated = true
 			userID = &user.ID
-			// username = user.UserName
 		}
 	}
-
-	// posts, err := pc.postService.GetPosts()
-	// if err != nil {
-	// 	return
-	// }
 
 	selectedCategoryNames := r.URL.Query()["category-filter"]
 	Radio := r.URL.Query().Get("postFilter")
@@ -188,6 +180,16 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	scn := make([]string, 0)
+	for _, selected := range selectedCategoryNames {
+		_, s, _ := strings.Cut(selected, "category-filter=")
+		if s == "" {
+			s = selected
+			break
+		}
+		scn = append(scn, s)
+	}
+
 	hasFilters := len(selectedCategoryNames) > 0 || myPosts || likedPosts
 	if !hasFilters {
 		return
@@ -200,36 +202,34 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 
 	// Convert category names to IDs
 	var selectedIDs []uuid.UUID
-	selectedMap := make(map[string]bool)
-	for _, selected := range selectedCategoryNames {
-		_, selected, _ := strings.Cut(selected, "category-filter=")
-		found := false
-		for _, cat := range categories {
-			if cat.Name == selected {
-				found = true
-				selectedIDs = append(selectedIDs, cat.ID)
-				selectedMap[selected] = true
-				break
+	if len(scn) > 0 {
+		for _, selected := range scn {
+			found := false
+			for _, cat := range categories {
+				if cat.Name == selected {
+					found = true
+					selectedIDs = append(selectedIDs, cat.ID)
+					break
+				}
 			}
-		}
-		if !found {
-			return
+			if !found {
+				return
+			}
 		}
 	}
 
-	filter := &entity.PostFilter{
+	filter := entity.PostFilter{
 		CategoryIDs: selectedIDs,
 		MyPosts:     myPosts,
 		LikedPosts:  likedPosts,
 		AuthorID:    userID,
 	}
 
-	filteredPosts, err := pc.postService.GetFilteredPostsWithDetails(*filter)
+	filteredPosts, err := pc.postService.GetFilteredPostsWithDetails(filter)
 	if err != nil {
 		log.Print(err)
 		return
 	}
-	log.Print(filteredPosts)
 
 	json.NewEncoder(w).Encode(filteredPosts)
 }
@@ -241,4 +241,25 @@ func (c *PostController) ShowErrorPage(w http.ResponseWriter, data ErrorMessage)
 	if err != nil {
 		http.Error(w, data.Error, data.StatusCode)
 	}
+}
+
+func (c *PostController) HandleFetchPosts(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		return
+	}
+
+	postsStart := r.URL.Query().Get("start")
+	postsEnd := r.URL.Query().Get("end")
+
+	ps, _ := strconv.Atoi(postsStart)
+	pe, _ := strconv.Atoi(postsEnd)
+
+	limit := (pe - ps) + 1
+	offset := ps - 1
+
+	posts, err := c.postService.GetPostsWithPagination(uint32(limit), uint32(offset))
+	if err != nil {
+		return
+	}
+	json.NewEncoder(w).Encode(posts)
 }

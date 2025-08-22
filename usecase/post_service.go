@@ -199,6 +199,22 @@ func (pc *PostService) GetUserFromSessionToken(token string) (*entity.User, erro
 	return user, nil
 }
 
+func (pc *PostService) GetPostsWithPagination(postsStart, postsEnd uint32) ([]*entity.PostWithDetails, error) {
+	posts, err := pc.postRepo.GetWithPagination(postsStart, postsEnd)
+	if err != nil {
+		return nil, err
+	}
+	var p []*entity.PostWithDetails
+	for _, post := range posts {
+		pd, err := pc.postAggregateRepo.GetPostWithAllDetails(post.ID)
+		if err != nil {
+			return nil, err
+		}
+		p = append(p, pd)
+	}
+	return p, nil
+}
+
 func (ps *PostService) GetPostsWithDetailsByCategoryID(categoryID uuid.UUID) ([]*entity.PostWithDetails, error) {
 	posts, err := ps.postRepo.GetByCategory(categoryID)
 	if err != nil {

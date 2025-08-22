@@ -25,12 +25,15 @@ export class Post {
     }
 
     async getPosts(start, end) {
-        const response = await fetch(`/posts?start=${start}&end=${end}`,
-            {
+        try {
+            const response = await fetch(`/posts?start=${start}&end=${end}`, {
                 method: 'GET'
             }
-        );
-        return await response.json();
+            );
+            return await response.json();
+        } catch (e) {
+            throw new Error(e);
+        }
     }
 
     async getPostsByFilter(categoriesFilter, postsFilter) {
@@ -86,4 +89,17 @@ export class Post {
     //         throw new Error(e)
     //     }
     // }
+
+    async login(userName, password) {
+        try {
+            const response = await fetch('/login', {
+                method: 'POST',
+                body: JSON.stringify({ user_name: userName, password: password }),
+                headers: { 'content-type': 'application/json' },
+            })
+            return await response.json()
+        } catch (e) {
+            throw new Error("Failed to login:", err)
+        }
+    }
 }

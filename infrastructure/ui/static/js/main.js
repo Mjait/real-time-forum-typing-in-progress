@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const createToggle = document.querySelector('.create-post-toggle')
     let post = new Post();
     let START = 1
-    let END = 15
+    let END = 20
     const throttleDelay = 2500
 
     // fetch posts from the api for the feed
@@ -81,11 +81,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function fetchPosts(start, end) {
+        console.log("IIII")
         try {
             const posts = await post.getPosts(start, end)
-            posts.forEach(post => {
-                addPostToFeed(post)
-            });
+            posts.forEach(post => addPostToFeed(post));
+            START = end + 1
+            END = end + 15
         } catch (e) {
             console.error(e)
         }
@@ -142,12 +143,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const postContent = document.createElement('div')
         postContent.className = 'post-content'
 
-        const date = new Date(post.created_at).toDateString()
+
+        console.log(post);
 
         let user_name = post.user_name
         if (post.user_name == undefined || post.user_name == '') {
             user_name = post.author.user_name
         }
+        const date = new Date(post.created_at).toDateString()
 
         const header = document.createElement('div')
         header.className = 'post-header'
@@ -269,8 +272,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const signupText = document.createTextNode("Don't have an account? ");
         const signupLink = document.createElement('a');
-        signupLink.href = '/signup';
         signupLink.textContent = 'Sign up here';
+        signupLink.className = 'signup-link'
+        signupLink.onclick = () => {
+            showSignupModal()
+        }
 
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
@@ -287,7 +293,15 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(overlay);
 
         cancelBtn.addEventListener('click', () => overlay.remove());
-        form.addEventListener('submit', handleLogin);
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault()
+            try {
+                await post.login(emailInput.value, passwordInput.value)
+                overlay.remove()
+            } catch (e) {
+                showNotification('Failed To Login', 'Login')
+            }
+        });
     }
 
     function showNotification(message, title) {
@@ -304,6 +318,146 @@ document.addEventListener('DOMContentLoaded', () => {
             notification.style.display = 'none';
         }, 2500);
 
+    }
+
+    function showSignupModal() {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+
+        const container = document.createElement('div');
+        container.className = 'login-container';
+
+        const logoSection = document.createElement('div');
+        logoSection.className = 'logo-section';
+
+        const logo = document.createElement('div');
+        logo.className = 'logo';
+        logo.textContent = 'Foroom';
+
+        const subtitle = document.createElement('div');
+        subtitle.className = 'subtitle';
+        subtitle.textContent = 'Join our community';
+
+        logoSection.append(logo, subtitle);
+
+        const form = document.createElement('form');
+        form.id = 'signup-form';
+
+        // Helper function to create form groups
+        const createFormGroup = (label, type, name, required = true) => {
+            const group = document.createElement('div');
+            group.className = 'form-group';
+
+            const labelEl = document.createElement('label');
+            labelEl.className = 'form-label';
+            labelEl.textContent = label;
+
+            const input = type === 'select' ? document.createElement('select') : document.createElement('input');
+            if (type !== 'select') input.type = type;
+            input.name = name;
+            input.className = 'form-input';
+            input.required = required;
+
+            group.append(labelEl, input);
+            return { group, input };
+        };
+
+        const nickname = createFormGroup('Nickname', 'text', 'nickname');
+        const firstName = createFormGroup('First Name', 'text', 'firstName');
+        const lastName = createFormGroup('Last Name', 'text', 'lastName');
+        const age = createFormGroup('Age', 'number', 'age');
+        const email = createFormGroup('E-mail', 'email', 'email');
+        const password = createFormGroup('Password', 'password', 'password');
+
+        // Gender dropdown
+        const genderGroup = document.createElement('div');
+        genderGroup.className = 'form-group';
+        const genderLabel = document.createElement('label');
+        genderLabel.className = 'form-label';
+        genderLabel.textContent = 'Gender';
+        const genderSelect = document.createElement('select');
+        genderSelect.name = 'gender';
+        genderSelect.className = 'form-input';
+        genderSelect.required = true;
+
+        ['Select Gender', 'Male', 'Female'].forEach((option, i) => {
+            const opt = document.createElement('option');
+            opt.value = i === 0 ? '' : option.toLowerCase();
+            opt.textContent = option;
+            if (i === 0) opt.disabled = true;
+            genderSelect.appendChild(opt);
+        });
+
+        genderGroup.append(genderLabel, genderSelect);
+
+        const formGrid = document.createElement('div');
+        formGrid.className = 'form-grid';
+
+        formGrid.append(
+            nickname.group,
+            firstName.group,
+            lastName.group,
+            age.group,
+            genderGroup
+        );
+
+        email.group.className += ' full-width';
+        password.group.className += ' full-width';
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'login-btn';
+        submitBtn.textContent = 'Sign Up';
+
+        const authLinks = document.createElement('div');
+        authLinks.className = 'auth-links';
+
+        const loginText = document.createTextNode("Already have an account? ");
+        const loginLink = document.createElement('a');
+        loginLink.textContent = 'Login here';
+        loginLink.className = 'login-link'
+        loginLink.onclick = () => {
+            overlay.remove();
+            showLoginModal();
+        };
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'close-modal';
+        cancelBtn.textContent = 'Cancel';
+
+        authLinks.append(loginText, loginLink, document.createElement('br'), cancelBtn);
+
+        form.append(
+            formGrid,
+            email.group,
+            password.group,
+            submitBtn,
+            authLinks
+        );
+
+        container.append(logoSection, form);
+        overlay.appendChild(container);
+        document.body.appendChild(overlay);
+
+        cancelBtn.addEventListener('click', () => overlay.remove());
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await post.signup({
+                    nickname: nickname.input.value,
+                    firstName: firstName.input.value,
+                    lastName: lastName.input.value,
+                    age: age.input.value,
+                    gender: genderSelect.value,
+                    email: email.input.value,
+                    password: password.input.value
+                });
+                overlay.remove();
+            } catch (e) {
+                showNotification('Failed to create account', 'Signup Error');
+            }
+        });
     }
 
     function addEventListeners(elements) {
@@ -347,13 +501,10 @@ document.addEventListener('DOMContentLoaded', () => {
         let canCall = true
         return function (...args) {
             if (!canCall) return
-            START += 15
-            END += 15
             canCall = false
             func(...args)
             setTimeout(() => {
                 canCall = true
-                console.log(...args)
             }, throttleDelay)
         }
     }
@@ -361,6 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const throttledFetch = throttleFetch(fetchPosts)
 
     window.addEventListener('scroll', () => {
-        throttledFetch(START, END)
+        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+            throttledFetch(START, END)
+        }
     })
 })
