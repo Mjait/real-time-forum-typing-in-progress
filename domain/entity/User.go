@@ -8,8 +8,12 @@ import (
 
 type User struct {
 	ID           uuid.UUID `json:"id" db:"id"`
-	UserName     string    `json:"user_name" db:"user_name"`
+	NickName     string    `json:"nickName" db:"nickName"`
+	FirstName    string    `json:"firstName" db:"firstName"`
+	LastName     string    `json:"lastName" db:"lastName"`
+	Age          uint8     `json:"age" db:"age"`
+	Gender       byte      `json:"gender" db:"gender"`
 	Email        string    `json:"email" db:"email"`
-	PasswordHash string    `json:"-" db:"password_hash"` // Don't expose password hash
+	PasswordHash string    `json:"-" db:"password_hash"`
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`
 }

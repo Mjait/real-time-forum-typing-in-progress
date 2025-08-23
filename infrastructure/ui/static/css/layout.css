@@ -347,6 +347,11 @@ main {
     user-select: none;
 }
 
+.filter-posts {
+    color: white;
+    background-color: var(--primary-color)
+}
+
 .category-tag:hover {
     border-color: var(--border-hover);
 }
@@ -396,7 +401,7 @@ main {
     border-color: var(--border-hover);
 }
 
-/* Filter Section */
+/* Section */
 .filter-card {
     background: var(--bg-canvas);
     border: 1px solid var(--border-color);
@@ -431,6 +436,12 @@ main {
 
 .filter-option input {
     margin: 0;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .posts-container {

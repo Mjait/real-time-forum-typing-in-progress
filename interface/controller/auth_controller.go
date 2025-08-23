@@ -3,7 +3,9 @@ package controller
 import (
 	"encoding/json"
 	"html/template"
+	"log"
 	"net/http"
+	"strconv"
 
 	"forum/domain/entity"
 	"forum/usecase"
@@ -24,40 +26,38 @@ func NewAuthController(authService *usecase.AuthService, postService *usecase.Po
 }
 
 func (c *AuthController) HandleSignup(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet {
-		if r.URL.RawQuery != "" {
-			http.Redirect(w, r, "/signup", http.StatusSeeOther)
-			return
-		}
-		c.renderTemplate(w, "register.html", nil)
-		return
-	}
-
 	if r.Method != http.MethodPost {
-		c.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method Not Allowed",
-		})
 		return
 	}
-	// if the method is POST that means the user is creating an account
-	name := r.PostFormValue("username")
-	email := r.PostFormValue("email")
-	password := r.PostFormValue("password")
 
-	_, err := c.authService.Signup(name, email, password)
+	type signupRequest struct {
+		Nickname  string `json:"nickname"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Age       string `json:"age"`
+		Gender    string `json:"gender"`
+		Email     string `json:"email"`
+		Password  string `json:"password"`
+	}
+
+	var req signupRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		log.Print(err)
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var gender byte = req.Gender[0]
+	age, _ := strconv.Atoi(req.Age)
+	_, err := c.authService.Signup(req.Nickname, req.FirstName, req.LastName, uint8(age), gender, req.Email, req.Password)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		c.renderTemplate(w, "register.html", map[string]interface{}{
-			"registerError": err.Error(),
-			"username":      name,
-			"email":         email,
-		})
+		http.Error(w, "Signup failed", http.StatusBadRequest)
 		return
 	}
 
-	// Redirect to login page
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
 func (c *AuthController) HandleLogin(w http.ResponseWriter, r *http.Request) {
@@ -72,6 +72,7 @@ func (c *AuthController) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	l := log{}
 
 	json.NewDecoder(r.Body).Decode(&l)
+	defer r.Body.Close()
 
 	// email := r.PostFormValue("email")
 	// password := r.PostFormValue("password")

@@ -135,21 +135,43 @@ func (pc PostController) HandleReactToPost(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if r.Method != http.MethodPost {
+	if r.Method != http.MethodPatch {
 		return
 	}
-	id := r.FormValue("postId")
+
+	id := r.URL.Query().Get("postId")
+	reaction := r.URL.Query().Get("reaction")
 	ID, err := uuid.Parse(id)
 	if err != nil {
 		fmt.Printf("Failed to parse this ID %v to UUID: %v\n", id, err)
 		return
 	}
 	like := true
-	if r.FormValue("isLike") == "0" {
+	if reaction == "dislike" {
 		like = false
 	}
-	pc.postService.ReactToPost(ID, token.Value, like)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+
+	_, err = pc.postService.ReactToPost(ID, token.Value, like)
+	if err != nil {
+		return
+	}
+	likes, dislikes, err := pc.postService.GetPostReactions(&ID)
+	if err != nil {
+		return
+	}
+
+	type response struct {
+		Likes    int `json:"likes_number"`
+		Dislikes int `json:"dislikes_number"`
+	}
+
+	res := response{
+		Likes:    likes,
+		Dislikes: dislikes,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(&res)
 }
 
 func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Request) {
@@ -247,6 +269,7 @@ func (c *PostController) HandleFetchPosts(w http.ResponseWriter, r *http.Request
 	if r.Method != http.MethodGet {
 		return
 	}
+	log.Print(r.Body)
 
 	postsStart := r.URL.Query().Get("start")
 	postsEnd := r.URL.Query().Get("end")
@@ -261,5 +284,6 @@ func (c *PostController) HandleFetchPosts(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return
 	}
+	log.Print(posts)
 	json.NewEncoder(w).Encode(posts)
 }

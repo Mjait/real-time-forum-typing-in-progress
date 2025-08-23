@@ -54,7 +54,7 @@ func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.
 
 	user, err := cc.postService.GetUserFromSessionToken(cookie.Value)
 	if err == nil && user != nil {
-		username = user.UserName
+		username = user.NickName
 		isAuthenticated = true
 	}
 
