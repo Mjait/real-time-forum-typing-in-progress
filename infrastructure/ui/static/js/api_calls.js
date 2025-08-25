@@ -52,7 +52,7 @@ export class Post {
 
     async reactToPost(postId, reaction) {
         try {
-            const response = await fetch(`/post/${reaction}/?postId=${postId}`, {
+            const response = await fetch(`/post/reaction?reaction=${reaction}&postId=${postId}`, {
                 method: 'PATCH',
                 headers: { 'content-type': 'application/json' },
             })
@@ -100,6 +100,19 @@ export class Post {
             return await response.json()
         } catch (e) {
             throw new Error("Failed to login:", err)
+        }
+    }
+
+    async signup(userData) {
+        try {
+            const response = await fetch(`/signup`, {
+                method: 'POST',
+                body: JSON.stringify(userData),
+                headers: { 'content-type': 'application/json' },
+            })
+            return await response.json()
+        } catch (e) {
+            throw new Error("Failed to signup:", e)
         }
     }
 }

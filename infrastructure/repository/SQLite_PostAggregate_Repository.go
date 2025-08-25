@@ -267,7 +267,7 @@ func (r *SQLitePostAggregateRepository) GetFilteredPostsWithDetails(filter entit
 
 		err := rows.Scan(
 			&postID, &post.Content, &postUserID, &post.CreatedAt,
-			&authorID, &author.UserName, &author.Email, &author.CreatedAt,
+			&authorID, &author.NickName, &author.Email, &author.CreatedAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan post: %w", err)
