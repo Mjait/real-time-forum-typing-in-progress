@@ -26,7 +26,7 @@ func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.U
 	}
 }
 
-func (s *AuthService) Signup(nickname, firstName, lastName string, age uint8, gender byte, email, password string) (*entity.User, error) {
+func (s *AuthService) Signup(nickname, firstName, lastName string, age uint8, gender string, email, password string) (*entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if !isValidEmail(email) {
 		return nil, errors.New("invalid email format")
@@ -56,7 +56,7 @@ func (s *AuthService) Signup(nickname, firstName, lastName string, age uint8, ge
 		return nil, errors.New("age must be between 13 and 120")
 	}
 
-	if gender != 'm' && gender != 'f' {
+	if gender != "m" && gender != "f" {
 		return nil, errors.New("gender must be male or female")
 	}
 
