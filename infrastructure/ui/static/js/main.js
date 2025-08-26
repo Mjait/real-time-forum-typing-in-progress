@@ -1,137 +1,147 @@
-import { Friend } from './friend.js'
 import { Post } from './api_calls.js'
 import { Modals } from './modals.js'
 
-document.addEventListener('DOMContentLoaded', () => {
-    const feed = document.querySelector('.posts-container')
-    const cancelCreatePost = document.querySelector('.cancel-create-Post')
-    const createToggle = document.querySelector('.create-post-toggle')
-    const cancelFiltersBtn = document.querySelector('.btn.all-posts')
-    let post = new Post();
-    let modals = new Modals(post)
-    let START = 1
-    let END = 20
-    const throttleDelay = 2500
-    let isFiltered = false
+class ForumApp {
+    constructor() {
+        this.post = new Post()
+        this.modals = new Modals(this.post)
+        this.pagination = { start: 1, end: 20, pageSize: 20 }
+        this.state = { isFiltered: false }
+        this.initializeElements()
+        this.bindEvents()
+        this.loadInitialData()
+    }
 
-    fetchPosts(START, END)
-    fetchFriends()
+    initializeElements() {
+        this.elements = {
+            feed: document.querySelector('.posts-container'),
+            cancelCreatePost: document.querySelector('.cancel-create-Post'),
+            createToggle: document.querySelector('.create-post-toggle'),
+            cancelFiltersBtn: document.querySelector('.btn.all-posts'),
+            filterForm: document.querySelector('.filter-form'),
+            createForm: document.querySelector('.create-form')
+        }
+    }
 
-    cancelFiltersBtn.addEventListener('click', () => {
-        fetchPosts(START = 1, END = 20)
-        isFiltered = false
-        feed.innerHTML = ``
-    })
+    bindEvents() {
+        this.elements.cancelFiltersBtn.addEventListener('click', () => this.clearFilters())
+        this.elements.createToggle.addEventListener('click', () => this.toggleCreateForm())
+        this.elements.cancelCreatePost.addEventListener('click', () => this.toggleCreateForm())
+        this.elements.filterForm.addEventListener('submit', (e) => this.handleFilter(e))
+        this.elements.createForm.addEventListener('submit', (e) => this.handleCreatePost(e))
+        window.addEventListener('scroll', () => this.handleScroll())
+    }
 
-    createToggle.addEventListener('click', () => {
-        toggleCreateForm()
-    })
+    async loadInitialData() {
+        this.throttledLoadMore()
+        try {
+            await this.post.fetchFriends()
+        } catch (e) {
+            this.modals.showNotification('Failed to load posts', 'Error')
+        }
+    }
 
-    cancelCreatePost.addEventListener('click', () => {
-        toggleCreateForm()
-    })
+    updatePagination() {
+        this.pagination.start = this.pagination.end + 1
+        this.pagination.end += this.pagination.pageSize
+    }
 
-    // filter posts
-    document.querySelector('.filter-form').addEventListener('submit', async (e) => {
+    clearFilters() {
+        if (!this.state.isFiltered) return
+
+        this.elements.feed.innerHTML = ''
+        this.pagination = { start: 1, end: 20, pageSize: 20 }
+        this.state.isFiltered = false
+        this.loadInitialData()
+    }
+
+    async handleFilter(e) {
         e.preventDefault()
         const formData = new FormData(e.target)
         const categoriesFilter = formData.getAll('category-filter')
         const postsFilter = formData.getAll('postFilter')
 
         try {
-            const result = await post.getPostsByFilter(categoriesFilter, postsFilter)
-            if (result == null) {
-                modals.showNotification('No Posts Available', 'No Posts')
+            const result = await this.post.getPostsByFilter(categoriesFilter, postsFilter)
+            if (!result?.length) {
+                this.modals.showNotification('No Posts Available', 'No Posts')
                 return
             }
-            feed.innerHTML = ``
-            result.forEach(post => {
-                modals.addPostToFeed(post)
-            })
-            isFiltered = true
-        } catch (e) {
-            modals.showNotification(e)
-        }
-    })
 
-    // create new post
-    document.querySelector('.create-form').addEventListener('submit', async (e) => {
+            this.elements.feed.innerHTML = ''
+            result.forEach(postData => this.modals.addPostToFeed(postData))
+            this.state.isFiltered = true
+        } catch (error) {
+            this.modals.showNotification('Filter failed', 'Error')
+        }
+    }
+
+    async handleCreatePost(e) {
         e.preventDefault()
         const formData = new FormData(e.target)
         const categories = formData.getAll('categories')
-        let postContent = formData.get('content')
-        if (categories.length == 0) {
-            modals.showNotification('Please Pick At Least One Category For Your Post.')
-            return
-        }
-        postContent = postContent.trim()
-        if (postContent.length == 0) {
-            modals.showNotification('Post Can\'t Be Empty.')
-            return
-        }
+        const postContent = formData.get('content')?.trim()
+
+        if (!this.validatePostInput(categories, postContent)) return
 
         try {
-            const result = await post.createPost(postContent, categories)
-            modals.addPostToFeed(result, true)
-        } catch (e) {
-            if (e.message.includes("UNAUTHORIZED")) {
-                modals.showLoginModal()
-                return
-            }
-            modals.showNotification(e, 'Post Failed')
-            return
-        }
-        modals.showNotification('Post was successfuly created', 'successfuly')
-    })
-
-    function toggleCreateForm() {
-        const form = document.querySelector('.create-form')
-        form.classList.toggle('active')
-    }
-
-    async function fetchPosts(start, end) {
-        try {
-            const posts = await post.getPosts(start, end)
-            posts.forEach(post => modals.addPostToFeed(post));
-            START = end + 1
-            END = end + 15
-        } catch (e) {
-            console.error(e)
-        }
-    }
-
-    async function fetchFriends() {
-        const f = new Friend()
-        try {
-            const friends = await f.getAllFriends()
-            friends.forEach(friend => {
-                modals.displayFriend(friend)
-            })
-        } catch (e) {
-            if (e.message.includes("UNAUTHORIZED")) {
-                modals.showLoginModal()
-                return
+            const result = await this.post.createPost(postContent, categories)
+            this.modals.addPostToFeed(result, true)
+            this.modals.showNotification('Post created successfully', 'Success')
+            e.target.reset()
+        } catch (error) {
+            if (error.message.includes("UNAUTHORIZED")) {
+                this.modals.showLoginModal()
+            } else {
+                this.modals.showNotification('Post creation failed', 'Error')
             }
         }
     }
 
-    function throttleFetch(func) {
+    validatePostInput(categories, content) {
+        if (!categories.length) {
+            this.modals.showNotification('Please select at least one category')
+            return false
+        }
+        if (!content) {
+            this.modals.showNotification('Post cannot be empty')
+            return false
+        }
+        return true
+    }
+
+    toggleCreateForm() {
+        document.querySelector('.create-form').classList.toggle('active')
+    }
+
+    handleScroll() {
+        if (this.state.isFiltered) return
+        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+            this.throttledLoadMore()
+        }
+    }
+
+    throttledLoadMore = this.throttle(async () => {
+        try {
+            const posts = await this.post.getPosts(this.pagination.start, this.pagination.end)
+            posts.forEach(p => this.modals.addPostToFeed(p))
+            this.updatePagination()
+        } catch (error) {
+            console.error('Failed to load more posts:', error)
+        }
+    }, 2500)
+
+    throttle(func, delay) {
         let canCall = true
-        return function (...args) {
+        return (...args) => {
             if (!canCall) return
             canCall = false
             func(...args)
             setTimeout(() => {
                 canCall = true
-            }, throttleDelay)
+            }, delay);
         }
     }
+}
 
-    const throttledFetch = throttleFetch(fetchPosts)
-
-    window.addEventListener('scroll', () => {
-        if (!isFiltered && (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300)) {
-            throttledFetch(START, END)
-        }
-    })
-})
+document.addEventListener('DOMContentLoaded', () => new ForumApp())

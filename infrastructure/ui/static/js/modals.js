@@ -38,15 +38,15 @@ export class Modals {
         const postContent = document.createElement('div')
         postContent.className = 'post-content'
 
-        let user_name = post.user_name
-        if (post.user_name == undefined || post.user_name == '') {
-            user_name = post.author.user_name
+        let nickname = post.nickName
+        if (post.nickName == undefined || post.nickName == '') {
+            nickname = post.author.nickName
         }
         const date = new Date(post.created_at).toDateString()
 
         const header = document.createElement('div')
         header.className = 'post-header'
-        header.innerHTML = `<span class="post-author">F/${user_name}</span><span>•</span><span class="post-time">${date}</span>`
+        header.innerHTML = `<span class="post-author">F/${nickname}</span><span>•</span><span class="post-time">${date}</span>`
 
         const text = document.createElement('div')
         text.className = 'post-text'
@@ -67,6 +67,8 @@ export class Modals {
         upvoteBtn.className = 'action-btn upvote'
         upvoteBtn.dataset.action = 'like'
         upvoteBtn.dataset.postId = post.id
+        if (post.like_count == undefined) { post.like_count = 0 }
+        if (post.dislike_count == undefined) { post.dislike_count = 0 }
         upvoteBtn.innerHTML = `<span>↑</span><span class="count">${post.like_count}</span>`
         // like btn
         const downvoteBtn = document.createElement('button')
@@ -338,7 +340,7 @@ export class Modals {
             e.preventDefault();
             try {
                 await this.post.signup({
-                    nickname: nickname.input.value,
+                    nickName: nickname.input.value,
                     firstName: firstName.input.value,
                     lastName: lastName.input.value,
                     age: age.input.value,
@@ -352,6 +354,120 @@ export class Modals {
                 this.showNotification('Failed to create account', 'Signup Error');
             }
         });
+    }
+
+    showCommentsModal(postId) {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+
+        const container = document.createElement('div');
+        container.className = 'comments-modal';
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'modal-header';
+
+        const title = document.createElement('h3');
+        title.textContent = 'Comments';
+
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'modal-close';
+        closeBtn.textContent = '×';
+        closeBtn.onclick = () => overlay.remove();
+
+        header.append(title, closeBtn);
+
+        // Comments list
+        const commentsList = document.createElement('div');
+        commentsList.className = 'modal-comments-list';
+
+        // Comment form
+        const commentForm = document.createElement('form');
+        commentForm.className = 'modal-comment-form';
+
+        const textarea = document.createElement('textarea');
+        textarea.placeholder = 'Write a comment...';
+        textarea.className = 'form-input';
+        textarea.rows = 3;
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'btn create-post';
+        submitBtn.textContent = 'Comment';
+
+        commentForm.append(textarea, submitBtn);
+        container.append(header, commentsList, commentForm);
+        overlay.appendChild(container);
+        document.body.appendChild(overlay);
+
+        this.loadComments(postId, commentsList);
+
+        commentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await this.post.createComment(postId, textarea.value.trim());
+                textarea.value = '';
+                this.loadComments(postId, commentsList);
+            } catch (error) {
+                this.showNotification(error.message, 'Comments')
+            }
+        });
+    }
+
+    async loadComments(postId, container, start = 1, end = 20) {
+        if (start === 1) {
+            container.innerHTML = ''; // Clear on first load
+        }
+        
+        try {
+            const comments = await this.post.getPostComments(postId, start, end);
+
+            comments.forEach(comment => {
+                const commentDiv = document.createElement('div');
+                commentDiv.className = 'modal-comment';
+
+                const commentHeader = document.createElement('div');
+                commentHeader.className = 'comment-header';
+                commentHeader.innerHTML = `<span class="comment-author">F/${comment.author.nickName}</span><span>•</span><span>${new Date(comment.createdat).toDateString()}</span>`;
+
+                const commentText = document.createElement('div');
+                commentText.className = 'comment-text';
+                commentText.textContent = comment.content;
+
+                commentDiv.append(commentHeader, commentText);
+                container.appendChild(commentDiv);
+            });
+            this.setupCommentPagination(container, postId, end)
+        } catch (error) {
+            this.showNotification('No enough comments', 'Error')
+        }
+    }
+
+    setupCommentPagination(container, postId, cEnd) {
+        let nextStart = cEnd + 1;
+        let nextEnd = cEnd + 20
+
+        const throttleLoad = this.throttle(async () => {
+            await this.loadComments(postId, container, nextStart, nextEnd)
+            nextStart = nextEnd + 1
+            nextEnd += 20
+        }, 2500)
+
+        container.addEventListener('scroll', () => {
+            if (container.scrollTop + container.clientHeight >= container.scrollHeight - 50) {
+                throttleLoad();
+            }
+        })
+    }
+
+    throttle(func, delay) {
+        let canCall = true
+        return (...args) => {
+            if (!canCall) return
+            canCall = false
+            func(...args)
+            setTimeout(() => canCall = true, delay)
+        }
     }
 
     addEventListeners(elements) {
@@ -390,7 +506,7 @@ export class Modals {
                         break;
                     case 'comments':
                         try {
-                            this.post.getPostComments(element.dataset.postId)
+                            this.showCommentsModal(element.dataset.postId)
                         } catch (e) {
                             if (e.message.includes('UNAUTHORIZED')) {
                                 this.showLoginModal()

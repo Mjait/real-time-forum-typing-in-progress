@@ -22,7 +22,7 @@ func (r *SQLiteUserRepository) Create(user *entity.User) error {
 	user.ID = uuid.New()
 	user.CreatedAt = time.Now()
 
-	query := `INSERT INTO user (id, user_name, email, password_hash, created_at)
+	query := `INSERT INTO user (id, nickName, email, password_hash, created_at)
 			  VALUES (?, ?, ?, ?, ?)`
 
 	_, err := r.db.Exec(query, user.ID.String(), user.NickName, user.Email, user.PasswordHash, user.CreatedAt)
@@ -30,7 +30,7 @@ func (r *SQLiteUserRepository) Create(user *entity.User) error {
 }
 
 func (r *SQLiteUserRepository) GetByID(userID uuid.UUID) (*entity.User, error) {
-	query := `SELECT id, user_name, email, password_hash, created_at FROM user WHERE id = ?`
+	query := `SELECT id, nickname, email, password_hash, created_at FROM user WHERE id = ?`
 
 	row := r.db.QueryRow(query, userID.String())
 
@@ -51,7 +51,7 @@ func (r *SQLiteUserRepository) GetByID(userID uuid.UUID) (*entity.User, error) {
 }
 
 func (r *SQLiteUserRepository) GetByEmail(email string) (*entity.User, error) {
-	query := `SELECT id, user_name, email, password_hash, created_at FROM user WHERE email = ?`
+	query := `SELECT id, nickName, email, password_hash, created_at FROM user WHERE email = ?`
 
 	row := r.db.QueryRow(query, email)
 
@@ -72,7 +72,7 @@ func (r *SQLiteUserRepository) GetByEmail(email string) (*entity.User, error) {
 }
 
 func (r *SQLiteUserRepository) GetByUserName(userName string) (*entity.User, error) {
-	query := `SELECT id, user_name, email, password_hash, created_at FROM user WHERE user_name = ?`
+	query := `SELECT id, nickName, email, password_hash, created_at FROM user WHERE nickName = ?`
 
 	row := r.db.QueryRow(query, userName)
 
@@ -105,7 +105,7 @@ func (r *SQLiteUserRepository) CheckEmailExists(email string) (bool, error) {
 }
 
 func (r *SQLiteUserRepository) CheckUserNameExists(userName string) (bool, error) {
-	query := `SELECT COUNT(*) FROM user WHERE user_name = ?`
+	query := `SELECT COUNT(*) FROM user WHERE nickName = ?`
 
 	var count int
 	err := r.db.QueryRow(query, userName).Scan(&count)

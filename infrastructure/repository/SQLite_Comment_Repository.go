@@ -13,19 +13,19 @@ import (
 )
 
 type SQLiteCommentRepository struct {
-	db *sql.DB
-	userRepo         repository.UserRepository
-	commentReaction	repository.CommentReactionRepository
+	db              *sql.DB
+	userRepo        repository.UserRepository
+	commentReaction repository.CommentReactionRepository
 }
 
 func NewSQLiteCommentRepository(
 	db *sql.DB,
 	userRepo *repository.UserRepository,
-	commentReaction	*repository.CommentReactionRepository,
-	) repository.CommentRepository {
+	commentReaction *repository.CommentReactionRepository,
+) repository.CommentRepository {
 	return &SQLiteCommentRepository{
-		db: db,
-		userRepo:  *userRepo,
+		db:              db,
+		userRepo:        *userRepo,
 		commentReaction: *commentReaction,
 	}
 }
@@ -79,11 +79,11 @@ func (r *SQLiteCommentRepository) GetByID(commentID uuid.UUID) (*entity.Comment,
 	return comment, nil
 }
 
-func (r *SQLiteCommentRepository) GetByPostID(postID uuid.UUID) ([]entity.Comment, error) {
+func (r *SQLiteCommentRepository) GetByPostID(postID uuid.UUID, limit, offset uint32) ([]entity.Comment, error) {
 	query := `SELECT id, content, user_id, post_id, createdat 
-			  FROM comments WHERE post_id = ? ORDER BY createdat ASC`
+			  FROM comments WHERE post_id = ? ORDER BY createdat ASC LIMIT ? OFFSET ?`
 
-	rows, err := r.db.Query(query, postID.String())
+	rows, err := r.db.Query(query, postID.String(), limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", custom_errors.ErrDatabaseError, err)
 	}
@@ -278,26 +278,26 @@ func (r *SQLiteCommentRepository) GetWithDetails(commentID uuid.UUID) (*entity.C
 	}, nil
 }
 
-func (r *SQLiteCommentRepository) GetByPostIDWithDetails(postID uuid.UUID) ([]entity.CommentWithDetails, error) {
-	comments, err := r.GetByPostID(postID)
+func (r *SQLiteCommentRepository) GetByPostIDWithDetails(postID uuid.UUID, limit, offset uint32) ([]entity.CommentWithDetails, error) {
+	comments, err := r.GetByPostID(postID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
 
 	var commentsWithDetails []entity.CommentWithDetails
 	for _, comment := range comments {
-		user,err:=r.userRepo.GetByID(comment.UserID)
+		user, err := r.userRepo.GetByID(comment.UserID)
 		if err != nil {
-			fmt.Printf("comment user error ")
+			fmt.Printf("comment user error")
 		}
-		likes,dislikes,err:=r.commentReaction.GetReactionCountsByCommentID(comment.ID)
+		likes, dislikes, err := r.commentReaction.GetReactionCountsByCommentID(comment.ID)
 		if err != nil {
-			fmt.Printf("comment user fell error ")
+			fmt.Printf("comment user fell error")
 		}
 		commentsWithDetails = append(commentsWithDetails, entity.CommentWithDetails{
-			Comment: comment,
-			Author: *user,
-			LikeCount: likes,
+			Comment:      comment,
+			Author:       *user,
+			LikeCount:    likes,
 			DislikeCount: dislikes,
 		})
 	}

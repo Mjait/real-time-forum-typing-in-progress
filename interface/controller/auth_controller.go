@@ -31,7 +31,7 @@ func (c *AuthController) HandleSignup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	type signupRequest struct {
-		Nickname  string `json:"nickname"`
+		Nickname  string `json:"nickName"`
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
 		Age       string `json:"age"`
@@ -52,6 +52,7 @@ func (c *AuthController) HandleSignup(w http.ResponseWriter, r *http.Request) {
 	age, _ := strconv.Atoi(req.Age)
 	_, err := c.authService.Signup(req.Nickname, req.FirstName, req.LastName, uint8(age), gender, req.Email, req.Password)
 	if err != nil {
+		log.Print(err)
 		http.Error(w, "Signup failed", http.StatusBadRequest)
 		return
 	}
@@ -66,7 +67,7 @@ func (c *AuthController) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	type log struct {
-		Email    string `json:"user_name"`
+		Email    string `json:"nickName"`
 		Password string `json:"password"`
 	}
 	l := log{}
