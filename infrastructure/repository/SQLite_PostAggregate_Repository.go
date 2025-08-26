@@ -105,7 +105,7 @@ func (r *SQLitePostAggregateRepository) GetPostWithAllDetails(postID uuid.UUID) 
 		return nil, err
 	}
 
-	comments, err := r.commentRepo.GetByPostIDWithDetails(postID)
+	comments, err := r.commentRepo.GetCountByPostID(postID)
 	if err != nil {
 		fmt.Println("comments error")
 		return nil, err
@@ -210,7 +210,7 @@ func (r *SQLitePostAggregateRepository) GetFilteredPostsWithDetails(filter entit
 	query := `
 		SELECT DISTINCT 
 			p.id, p.content, p.user_id, p.created_at,
-			u.id as author_id, u.user_name, u.email, u.created_at as user_created_at
+			u.id as author_id, u.nickName, u.email, u.created_at as user_created_at
 		FROM posts p
 		INNER JOIN user u ON p.user_id = u.id
 		INNER JOIN post_categories pc ON p.id = pc.post_id
@@ -303,12 +303,6 @@ func (r *SQLitePostAggregateRepository) GetFilteredPostsWithDetails(filter entit
 		if err == nil {
 			postDetails.LikeCount = likes
 			postDetails.DislikeCount = dislikes
-		}
-
-		// Get comments
-		comments, err := r.commentRepo.GetByPostIDWithDetails(postDetails.ID)
-		if err == nil {
-			postDetails.Comments = comments
 		}
 
 		results = append(results, postDetails)

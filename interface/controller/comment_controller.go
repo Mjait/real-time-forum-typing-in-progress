@@ -1,9 +1,11 @@
 package controller
 
 import (
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"forum/usecase"
@@ -30,105 +32,67 @@ func NewCommentController(postService *usecase.PostService, commentService *usec
 }
 
 func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.Request) {
-	var username string
-	var isAuthenticated bool
+	// Only allow POST
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 
+	// Validate session cookie
 	cookie, err := r.Cookie("session_token")
 	if err == http.ErrNoCookie {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	} else if err != nil {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Unexpected Error While Reading Cookie",
-		})
-		return
-	}
-	if r.Method != http.MethodPost {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method not allowed",
-		})
+		http.Error(w, "Failed to read session cookie", http.StatusBadRequest)
 		return
 	}
 
+	// Get user from session
 	user, err := cc.postService.GetUserFromSessionToken(cookie.Value)
-	if err == nil && user != nil {
-		username = user.NickName
-		isAuthenticated = true
-	}
-
-	// Parse form data
-	postIDStr := r.FormValue("postId")
-	postID, err := uuid.Parse(postIDStr)
-	if err != nil {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusBadRequest,
-			Error:      "Invalid post ID",
-		})
+	if err != nil || user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	posts, err := cc.postService.GetPosts()
+	// Parse request body
+	type commentCreation struct {
+		PostID  string `json:"postId"`
+		Content string `json:"content"`
+	}
+	var comment commentCreation
+	if err := json.NewDecoder(r.Body).Decode(&comment); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	postID, err := uuid.Parse(comment.PostID)
 	if err != nil {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Something Went Wrong While Loading Posts",
-		})
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+	if _, err := cc.postService.GetPosts(); err != nil {
+		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
 	}
 
-	content := r.FormValue("content")
-	if content == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		cc.renderTemplate(w, "layout.html", map[string]interface{}{
-			"posts":           posts,
-			"form_error":      "Comment cannot be empty",
-			"username":        username,
-			"isAuthenticated": isAuthenticated,
-		})
-		return
-	}
-
-	_, err = cc.commentService.CreateComment(&postID, cookie.Value, content)
-	if err != nil {
-		statusCode := http.StatusInternalServerError
-		if strings.Contains(err.Error(), "not found") {
-			statusCode = http.StatusNotFound
-		} else if strings.Contains(err.Error(), "character") || strings.Contains(err.Error(), "empty") {
-			statusCode = http.StatusBadRequest
+	if _, err := cc.commentService.CreateComment(&postID, cookie.Value, comment.Content); err != nil {
+		switch {
+		case strings.Contains(err.Error(), "not found"):
+			http.Error(w, "Post not found", http.StatusNotFound)
+		case strings.Contains(err.Error(), "character"), strings.Contains(err.Error(), "empty"):
+			http.Error(w, "Invalid comment content", http.StatusBadRequest)
+		default:
+			http.Error(w, err.Error(), http.StatusTooManyRequests)
 		}
-		w.WriteHeader(statusCode)
-		cc.renderTemplate(w, "layout.html", map[string]interface{}{
-			"posts":           posts,
-			"form_error":      err.Error(),
-			"username":        username,
-			"isAuthenticated": isAuthenticated,
-		})
 		return
 	}
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
-func (cc *CommentController) renderTemplate(w http.ResponseWriter, template string, data interface{}) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	err := cc.templates.ExecuteTemplate(w, template, data)
-	if err != nil {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Error Rendering Page",
-		})
-	}
-}
-
-func (cc *CommentController) ShowErrorPage(w http.ResponseWriter, data ErrorMessage) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(data.StatusCode)
-	err := cc.templates.ExecuteTemplate(w, "error.html", data)
-	if err != nil {
-		http.Error(w, data.Error, data.StatusCode)
-	}
+	// Success response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
 func (cc *CommentController) HandleReactToComment(w http.ResponseWriter, r *http.Request) {
@@ -137,18 +101,10 @@ func (cc *CommentController) HandleReactToComment(w http.ResponseWriter, r *http
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	} else if err != nil {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Unexpected error while reading cookie",
-		})
 		return
 	}
 
 	if r.Method != http.MethodPost {
-		cc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method not allowed",
-		})
 		return
 	}
 	id := r.FormValue("CommentID")
@@ -164,4 +120,22 @@ func (cc *CommentController) HandleReactToComment(w http.ResponseWriter, r *http
 	cc.commentService.ReactToComment(&ID, token.Value, like)
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (cc *CommentController) HandleGetComments(w http.ResponseWriter, r *http.Request) {
+	postId := r.URL.Query().Get("postId")
+	start := r.URL.Query().Get("start")
+	end := r.URL.Query().Get("end")
+
+	cs, _ := strconv.Atoi(start)
+	ce, _ := strconv.Atoi(end)
+
+	limit := (ce - cs) + 1
+	offset := cs - 1
+
+	comments, err := cc.commentService.GetComments(&postId, uint32(limit), uint32(offset))
+	if err != nil {
+		return
+	}
+	json.NewEncoder(w).Encode(comments)
 }

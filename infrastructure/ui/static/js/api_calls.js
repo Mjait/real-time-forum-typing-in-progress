@@ -1,3 +1,4 @@
+import { Friend } from './friend.js'
 export class Post {
     constructor() {
     }
@@ -27,9 +28,9 @@ export class Post {
     async getPosts(start, end) {
         try {
             const response = await fetch(`/posts?start=${start}&end=${end}`, {
-                method: 'GET'
-            }
-            );
+                method: 'GET',
+                headers: { 'content-type': 'application/json' }
+            })
             return await response.json();
         } catch (e) {
             throw new Error(e);
@@ -65,9 +66,9 @@ export class Post {
         }
     }
 
-    async getPostComments(postId) {
+    async getPostComments(postId, start, end) {
         try {
-            const response = await fetch(`/post/comments/?postId=${postId}`, {
+            const response = await fetch(`/post/comments?postId=${postId}&start=${start}&end=${end}`, {
                 method: 'GET',
                 headers: { 'content-type': 'application/json' },
             })
@@ -77,24 +78,45 @@ export class Post {
         }
     }
 
-    // async commentPost(postId, content) {
-    //     try {
-    //         const response = await fetch('/post/create', {
-    //             method: 'POST',
-    //             headers: { 'content-type': 'application/json' },
-    //             body: JSON.stringify({ postId: postId, content: content })
-    //         })
-    //         return await response.json()
-    //     } catch (e) {
-    //         throw new Error(e)
-    //     }
-    // }
+    async fetchFriends() {
+        const f = new Friend()
+        try {
+            const friends = await f.getAllFriends()
+            friends.forEach(friend => {
+                modals.displayFriend(friend)
+            })
+        } catch (e) {
+            if (e.message.includes("UNAUTHORIZED")) {
+                modals.showLoginModal()
+                return
+            }
+        }
+    }
+
+    async createComment(postId, content) {
+        try {
+            const response = await fetch('/comment/create', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ postId: postId, content: content })
+            })
+            if (response.status === 401) {
+                throw new Error("UNAUTHORIZED")
+            }
+            if (response.status === 429){
+                throw new Error("Too many requests")
+            }
+            return await response.json()
+        } catch (e) {
+            throw new Error(e)
+        }
+    }
 
     async login(userName, password) {
         try {
             const response = await fetch('/login', {
                 method: 'POST',
-                body: JSON.stringify({ user_name: userName, password: password }),
+                body: JSON.stringify({ nickName: userName, password: password }),
                 headers: { 'content-type': 'application/json' },
             })
             return await response.json()

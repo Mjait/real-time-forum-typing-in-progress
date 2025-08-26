@@ -58,12 +58,6 @@ body {
     height: 60px;
 }
 
-/* .logo-section {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-} */
-
 .logo-box {
     display: flex;
     align-items: center;
@@ -552,6 +546,51 @@ main {
     border-top: 1px solid var(--border-color);
     padding: 16px;
     background: var(--bg-secondary);
+}
+
+.comments-modal {
+    background: var(--bg-canvas);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.modal-comments-list {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+}
+
+.modal-comment {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-comment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 }
 
 .comment {

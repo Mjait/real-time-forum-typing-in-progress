@@ -38,10 +38,7 @@ func NewPostController(postService *usecase.PostService, commentService *usecase
 func (pc *PostController) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	// Check authentication
 	cookie, err := r.Cookie("session_token")
-	if err == http.ErrNoCookie {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	} else if err != nil {
+	if err != nil {
 		http.Error(w, "Invalid session cookie", http.StatusBadRequest)
 		return
 	}
@@ -129,7 +126,6 @@ func (pc *PostController) HandleCreatePost(w http.ResponseWriter, r *http.Reques
 func (pc PostController) HandleReactToPost(w http.ResponseWriter, r *http.Request) {
 	token, err := r.Cookie("session_token")
 	if err == http.ErrNoCookie {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	} else if err != nil {
 		return
@@ -269,7 +265,6 @@ func (c *PostController) HandleFetchPosts(w http.ResponseWriter, r *http.Request
 	if r.Method != http.MethodGet {
 		return
 	}
-	log.Print(r.Body)
 
 	postsStart := r.URL.Query().Get("start")
 	postsEnd := r.URL.Query().Get("end")
@@ -284,6 +279,5 @@ func (c *PostController) HandleFetchPosts(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return
 	}
-	log.Print(posts)
 	json.NewEncoder(w).Encode(posts)
 }
