@@ -156,14 +156,18 @@ func (cs *CommentService) ReactToComment(commentID *uuid.UUID, token string, rea
 	return commentReaction, nil
 }
 
-func (cs *CommentService) GetComments(postId *string, start, end uint32) (*[]entity.CommentWithDetails, error){
+func (cs *CommentService) GetComments(postId *string, start, end uint32) (*[]entity.CommentWithDetails, error) {
 	postUuid, err := uuid.Parse(*postId)
 	if err != nil {
 		return nil, errors.New("error parsing the post id")
 	}
 	comments, err := cs.commentRepo.GetByPostIDWithDetails(postUuid, start, end)
-	if err != nil{
+	if err != nil {
 		return nil, err
 	}
 	return &comments, nil
+}
+
+func (cs *CommentService) GetCommentReactionsCount(commentId *uuid.UUID) (int, int, error) {
+	return cs.commentReactionRepo.GetReactionCountsByCommentID(*commentId)
 }

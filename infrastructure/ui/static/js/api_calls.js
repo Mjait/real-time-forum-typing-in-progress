@@ -57,6 +57,23 @@ export class Post {
                 method: 'PATCH',
                 headers: { 'content-type': 'application/json' },
             })
+
+            if (response.status === 401) {
+                throw new Error("UNAUTHORIZED")
+            }
+            return await response.json()
+        } catch (e) {
+            throw new Error(e)
+        }
+    }
+
+    async reactToComment(commentId, reaction) {
+        try {
+            const response = await fetch(`/comment/reaction?reaction=${reaction}&commentId=${commentId}`, {
+                method: 'PATCH',
+                headers: { 'content-type': 'application/json' }
+            })
+
             if (response.status === 401) {
                 throw new Error("UNAUTHORIZED")
             }
@@ -103,7 +120,7 @@ export class Post {
             if (response.status === 401) {
                 throw new Error("UNAUTHORIZED")
             }
-            if (response.status === 429){
+            if (response.status === 429) {
                 throw new Error("Too many requests")
             }
             return await response.json()
@@ -119,6 +136,7 @@ export class Post {
                 body: JSON.stringify({ nickName: userName, password: password }),
                 headers: { 'content-type': 'application/json' },
             })
+            window.location.reload();
             return await response.json()
         } catch (e) {
             throw new Error("Failed to login:", err)
@@ -135,6 +153,33 @@ export class Post {
             return await response.json()
         } catch (e) {
             throw new Error("Failed to signup:", e)
+        }
+    }
+
+    async logout() {
+        try {
+            const response = await fetch(`/logout`, {
+                method: 'POST',
+                headers: { 'content-type': 'appplication/json' },
+            })
+            window.location.reload();
+            return await response.json()
+        } catch (error) {
+            throw new Error(error);
+
+        }
+    }
+
+    async checkAuthStatus() {
+        try {
+            const response = await fetch('/auth/status', {
+                method: 'POST',
+                headers: { 'content-type': 'appplication/json' },
+            })
+            return await response.json()
+        } catch (error) {
+            throw new Error(error);
+
         }
     }
 }

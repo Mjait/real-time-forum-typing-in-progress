@@ -64,6 +64,7 @@ func MyServer(db *sql.DB) *http.Server {
 	mux.HandleFunc("/comment/create", middleware.VerifiedAuth(comment_controller.HandleCreateComment))
 	mux.HandleFunc("/post/comments", comment_controller.HandleGetComments)
 	mux.HandleFunc("/posts", post_controller.HandleFetchPosts)
+	mux.HandleFunc("/auth/status", auth_controller.CheckAuthStatus)
 	mux.HandleFunc("/", auth_controller.HandleRoot)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("infrastructure/ui/static"))))
 
