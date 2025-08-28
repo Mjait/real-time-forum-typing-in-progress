@@ -1,180 +1,172 @@
-import { Friend } from './friend.js'
-import { Post } from './post.js'
+import { Post } from './api_calls.js'
+import { Modals } from './modals.js'
 
-document.addEventListener('DOMContentLoaded', () => {
-    const cancelCreatePost = document.querySelector('.cancel-create-Post')
-    const createToggle = document.querySelector('.create-post-toggle')
+class ForumApp {
+    constructor() {
+        this.post = new Post()
+        this.modals = new Modals(this.post)
+        this.pagination = { start: 1, end: 20, pageSize: 20 }
+        this.state = { isFiltered: false, isAuthenticated: false }
+        this.initializeElements()
+        this.bindEvents()
+        this.loadInitialData()
+    }
 
-    // fetch some posts from the api for the feed
-    fetchPosts(0, 15)
-    fetchFriends()
+    initializeElements() {
+        this.elements = {
+            feed: document.querySelector('.posts-container'),
+            cancelCreatePost: document.querySelector('.cancel-create-Post'),
+            createToggle: document.querySelector('.create-post-toggle'),
+            cancelFiltersBtn: document.querySelector('.btn.all-posts'),
+            filterForm: document.querySelector('.filter-form'),
+            createForm: document.querySelector('.create-form'),
+            authButton: document.querySelector('#auth-toggle')
+        }
+    }
 
-    createToggle.addEventListener('click', () => {
-        toggleCreateForm()
-    })
+    bindEvents() {
+        this.elements.cancelFiltersBtn.addEventListener('click', () => this.clearFilters())
+        this.elements.createToggle.addEventListener('click', () => this.toggleCreateForm())
+        this.elements.authButton.addEventListener('click', () => this.handleAuth())
+        this.elements.cancelCreatePost.addEventListener('click', () => this.toggleCreateForm())
+        this.elements.filterForm.addEventListener('submit', (e) => this.handleFilter(e))
+        this.elements.createForm.addEventListener('submit', (e) => this.handleCreatePost(e))
+        window.addEventListener('scroll', () => this.handleScroll())
+    }
 
-    cancelCreatePost.addEventListener('click', () => {
-        toggleCreateForm()
-    })
+    handleAuth() {
+        if (!this.state.isAuthenticated) {
+            this.modals.showLoginModal()
+        } else {
+            this.post.logout()
+            window.location.reload();
+        }
+    }
 
-    // filter posts
-    document.querySelector('.filter-form').addEventListener('submit', async (e) => {
+    async loadInitialData() {
+        await this.updateAuthButton()
+        this.throttledLoadMore()
+        try {
+            await this.post.fetchFriends()
+        } catch (e) {
+            this.modals.showNotification('Failed to load posts', 'Error')
+        }
+    }
+
+    async updateAuthButton() {
+        try {
+            const authStatus = await this.post.checkAuthStatus();
+            this.elements.authButton.textContent = authStatus.authenticated ? 'Logout' : 'Login';
+            this.state.isAuthenticated = authStatus.authenticated;
+        } catch (error) {
+            this.elements.authButton.textContent = 'Login';
+            this.state.isAuthenticated = false;
+        }
+    }
+
+    updatePagination() {
+        this.pagination.start = this.pagination.end + 1
+        this.pagination.end += this.pagination.pageSize
+    }
+
+    clearFilters() {
+        if (!this.state.isFiltered) return
+
+        this.elements.feed.innerHTML = ''
+        this.pagination = { start: 1, end: 20, pageSize: 20 }
+        this.state.isFiltered = false
+        this.loadInitialData()
+    }
+
+    async handleFilter(e) {
         e.preventDefault()
         const formData = new FormData(e.target)
         const categoriesFilter = formData.getAll('category-filter')
         const postsFilter = formData.getAll('postFilter')
-        const p = new Post()
+
+        if (categoriesFilter.length == 0 && postsFilter.length == 0) { return }
 
         try {
-            const result = await p.getPostsByFilter(categoriesFilter, postsFilter)
-            const feed = document.querySelector('.posts-container')
-            console.log(result);
-            
-            feed.innerHTML = ``
-            result.forEach(post => {
-                addPostToFeed(post)
-            })
-        } catch (e) {
-            showNotication(e)
-        }
-    })
+            const result = await this.post.getPostsByFilter(categoriesFilter, postsFilter)
+            if (!result || result.length === 0) {
+                this.modals.showNotification('No Posts Available', 'No Posts')
+                return
+            }
 
-    // create new post
-    document.querySelector('.create-form').addEventListener('submit', async (e) => {
+            this.elements.feed.innerHTML = ''
+            this.state.isFiltered = true
+            result.forEach(postData => this.modals.addPostToFeed(postData))
+        } catch (error) {
+            this.modals.showNotification('Filter failed', 'Error')
+        }
+    }
+
+    async handleCreatePost(e) {
         e.preventDefault()
         const formData = new FormData(e.target)
         const categories = formData.getAll('categories')
-        let postContent = formData.get('content')
-        if (categories.length == 0) {
-            showNotication('Please pick atleast one category for your post.')
-            return
-        }
-        postContent = postContent.trim()
-        if (postContent.length == 0) {
-            showNotication('Post can\'t be empty.')
-            return
-        }
-        const post = new Post(postContent, categories)
+        const postContent = formData.get('content')?.trim()
+
+        if (!this.validatePostInput(categories, postContent)) return
+
         try {
-            const result = await post.createPost()
-            addPostToFeed(result, true)
-        } catch (e) {
-            showNotication(e, 'Post Failed')
-            return
+            const result = await this.post.createPost(postContent, categories)
+            this.modals.addPostToFeed(result, true)
+            this.modals.showNotification('Post created successfully', 'Success')
+            e.target.reset()
+        } catch (error) {
+            if (error.message.includes("UNAUTHORIZED")) {
+                this.modals.showLoginModal()
+            } else {
+                this.modals.showNotification('Post creation failed', 'Error')
+            }
         }
-        showNotication('Post was successfuly created', 'successfuly')
-    })
-
-    function toggleCreateForm() {
-        const form = document.querySelector('.create-form')
-        form.classList.toggle('active')
     }
 
-    async function fetchPosts(start, end) {
-        const p = new Post()
-        const posts = await p.getPosts(start, end)
-        posts.forEach(post => {
-            addPostToFeed(post)
-        });
+    validatePostInput(categories, content) {
+        if (!categories.length) {
+            this.modals.showNotification('Please select at least one category')
+            return false
+        }
+        if (!content) {
+            this.modals.showNotification('Post cannot be empty')
+            return false
+        }
+        return true
     }
 
-    async function fetchFriends() {
-        const f = new Friend()
+    toggleCreateForm() {
+        document.querySelector('.create-form').classList.toggle('active')
+    }
+
+    handleScroll() {
+        if (this.state.isFiltered) return
+        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+            this.throttledLoadMore()
+        }
+    }
+
+    throttledLoadMore = this.throttle(async () => {
         try {
-            const friends = await f.getAllFriends()
-            friends.forEach(friend => {
-                console.log(friend);
+            const posts = await this.post.getPosts(this.pagination.start, this.pagination.end)
+            posts.forEach(p => this.modals.addPostToFeed(p))
+            this.updatePagination()
+        } catch (error) {
+            console.error('Failed to load more posts:', error)
+        }
+    }, 300)
 
-                displayFriend(friend)
-            })
-        } catch (e) {
-            console.error(e)
+    throttle(func, delay) {
+        let canCall = true
+        return (...args) => {
+            if (!canCall) return
+            canCall = false
+            func(...args)
+            setTimeout(() => {
+                canCall = true
+            }, delay);
         }
     }
+}
 
-    function displayFriend(friend) {
-        const friendsContainer = document.querySelector('.friends-container')
-
-        const friendItem = document.createElement('div')
-        friendItem.className = 'friend-item'
-
-        const friendAvatar = document.createElement('div')
-        friendAvatar.className = 'friend-avatar'
-        friendAvatar.textContent = friend.fullName.substring(0, 2).toUpperCase()
-
-        const friendInfo = document.createElement('div')
-        friendInfo.className = 'friend-info'
-
-        const friendName = document.createElement('span')
-        friendName.className = 'friend-name'
-        friendName.textContent = friend.fullName
-
-        const friendStatus = document.createElement('span')
-        friendStatus.className = 'friend-status online'
-        friendStatus.textContent = 'Online'
-
-        friendInfo.append(friendName, friendStatus)
-        friendItem.append(friendAvatar, friendInfo)
-        friendsContainer.appendChild(friendItem)
-    }
-
-    function addPostToFeed(post, newPost = false) {
-        const postCard = document.createElement('div')
-        postCard.className = 'post-card'
-        postCard.dataset.postId = post.id
-
-        const postContent = document.createElement('div')
-        postContent.className = 'post-content'
-
-        const date = new Date(post.created_at).toDateString()
-
-        const header = document.createElement('div')
-        header.className = 'post-header'
-        header.innerHTML = `<span class="post-author">u/${post.user_name}</span><span>•</span><span class="post-time">${date}</span>`
-
-        const text = document.createElement('div')
-        text.className = 'post-text'
-        text.textContent = post.content
-
-        const footer = document.createElement('div')
-        footer.className = 'post-footer'
-        const categories = document.createElement('div')
-        categories.className = 'post-categories'
-        post.categories.forEach(category => {
-            categories.innerHTML += `<span class="category-badge">${category.name}</span>`
-        })
-
-        const actions = document.createElement('div')
-        actions.className = 'post-actions'
-        actions.innerHTML = `<button class="action-btn upvote" data-action="like"><span>↑</span><span class="count">0</span>
-        <button class="action-btn downvote data-action="dislike"><span>↓</span><span class="count">0</span>
-        <button class="action-btn comment-toggle"><span>💬</span><span class="count">0</span>`
-
-        footer.append(actions, categories)
-
-        postContent.append(header, text, footer)
-        postCard.append(postContent)
-
-        if (newPost) {
-            document.querySelector('.posts-container').prepend(postCard)
-        } else {
-            document.querySelector('.posts-container').append(postCard)
-        }
-    }
-
-    function showNotication(message, title) {
-        const notification = document.querySelector('.notification');
-        notification.style.display = 'flex'
-        notification.innerHTML = `
-            <div class="notification-icon">✕</div>
-            <div class="notification-content">
-                <div class="notification-title">${title}</div>
-                <div class="notification-message">${message}</div>
-            </div>
-        `
-        setTimeout(() => {
-            notification.style.display = 'none';
-        }, 2500);
-
-    }
-})
+document.addEventListener('DOMContentLoaded', () => new ForumApp())

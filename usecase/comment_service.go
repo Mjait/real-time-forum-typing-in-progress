@@ -156,17 +156,18 @@ func (cs *CommentService) ReactToComment(commentID *uuid.UUID, token string, rea
 	return commentReaction, nil
 }
 
-// temperoraly until we have a proper middleware
-func (s *CommentService) GetUserFromSessionToken(token string) (*entity.User, error) {
-	session, err := s.sessionRepo.GetByToken(token)
-	if err != nil || session == nil {
-		return nil, err
+func (cs *CommentService) GetComments(postId *string, start, end uint32) (*[]entity.CommentWithDetails, error) {
+	postUuid, err := uuid.Parse(*postId)
+	if err != nil {
+		return nil, errors.New("error parsing the post id")
 	}
-
-	user, err := s.userRepo.GetByID(session.UserID)
+	comments, err := cs.commentRepo.GetByPostIDWithDetails(postUuid, start, end)
 	if err != nil {
 		return nil, err
 	}
+	return &comments, nil
+}
 
-	return user, nil
+func (cs *CommentService) GetCommentReactionsCount(commentId *uuid.UUID) (int, int, error) {
+	return cs.commentReactionRepo.GetReactionCountsByCommentID(*commentId)
 }

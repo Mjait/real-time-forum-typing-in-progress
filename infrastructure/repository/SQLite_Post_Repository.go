@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 )
+
 type SQLitePostRepository struct {
 	db *sql.DB
 }
@@ -130,7 +131,7 @@ func (r *SQLitePostRepository) GetByUserID(userID uuid.UUID) ([]*entity.Post, er
 	return posts, nil
 }
 
-func (r *SQLitePostRepository) GetWithPagination(limit, offset int) ([]*entity.Post, error) {
+func (r *SQLitePostRepository) GetWithPagination(limit, offset uint32) ([]*entity.Post, error) {
 	query := `SELECT id, content, user_id, created_at 
 			  FROM posts ORDER BY created_at DESC LIMIT ? OFFSET ?`
 
@@ -143,7 +144,7 @@ func (r *SQLitePostRepository) GetWithPagination(limit, offset int) ([]*entity.P
 	var posts []*entity.Post
 
 	for rows.Next() {
-		post := &entity.Post{}
+		post := entity.Post{}
 		var idStr, userIDStr string
 
 		err := rows.Scan(&idStr, &post.Content, &userIDStr, &post.CreatedAt)
@@ -161,7 +162,7 @@ func (r *SQLitePostRepository) GetWithPagination(limit, offset int) ([]*entity.P
 			return nil, err
 		}
 
-		posts = append(posts, post)
+		posts = append(posts, &post)
 	}
 
 	return posts, nil

@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"forum/domain/entity"
@@ -34,118 +35,139 @@ func NewPostController(postService *usecase.PostService, commentService *usecase
 	}
 }
 
-func (c *PostController) renderTemplate(w http.ResponseWriter, template string, data interface{}) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	err := c.templates.ExecuteTemplate(w, template, data)
-	if err != nil {
-		c.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Error rendering page",
-		})
-	}
-}
-
 func (pc *PostController) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
+	// Check authentication
 	cookie, err := r.Cookie("session_token")
-	if err == http.ErrNoCookie {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	} else if err != nil {
-		pc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Unexpected Error While Reading Cookie",
-		})
+	if err != nil {
+		http.Error(w, "Invalid session cookie", http.StatusBadRequest)
 		return
 	}
 
+	// Validate method
 	if r.Method != http.MethodPost {
-		pc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method not allowed",
-		})
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
+	// Validate content type
+	if r.Header.Get("Content-Type") != "application/json" {
+		http.Error(w, "Content-Type must be application/json", http.StatusUnsupportedMediaType)
+		return
+	}
+
+	// Decode JSON request
 	var post entity.Post
-	json.NewDecoder(r.Body).Decode(&post)
+	if err := json.NewDecoder(r.Body).Decode(&post); err != nil {
+		http.Error(w, "Invalid JSON format", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
 
-	log.Print(post.Categories[0])
-
-	content := post.Content
-	categories := post.Categories
+	// Validate user session
 	user, err := pc.postService.GetUserFromSessionToken(cookie.Value)
-	if err == nil && user != nil {
-		// username = user.UserName
-		// isAuthenticated = true
+	if err != nil {
+		http.Error(w, "Invalid session", http.StatusUnauthorized)
+		return
 	}
-
-	if len(categories) == 0 {
-		w.WriteHeader(http.StatusBadRequest)
+	if user == nil {
+		http.Error(w, "User not found", http.StatusUnauthorized)
 		return
 	}
 
-	if content == "" {
-		w.WriteHeader(http.StatusBadRequest)
+	// Validate input
+	if post.Content == "" {
+		http.Error(w, "Content cannot be empty", http.StatusBadRequest)
+		return
+	}
+	if len(post.Categories) == 0 {
+		http.Error(w, "At least one category is required", http.StatusBadRequest)
 		return
 	}
 
-	categoriesIDs := make([]*uuid.UUID, 0, len(categories))
-	for _, category := range categories {
+	// Process categories
+	categoriesIDs := make([]*uuid.UUID, 0, len(post.Categories))
+	for _, category := range post.Categories {
 		c, err := pc.categoryService.GetCategoryByName(category)
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
+			http.Error(w, fmt.Sprintf("Invalid category: %s", category), http.StatusBadRequest)
 			return
 		}
 		categoriesIDs = append(categoriesIDs, &c.ID)
 	}
 
-	newPost, err := pc.postService.CreatePost(cookie.Value, content, categoriesIDs)
+	// Create post
+	newPost, err := pc.postService.CreatePost(cookie.Value, post.Content, categoriesIDs)
 	if err != nil {
+		log.Printf("Error creating post: %v", err)
+
 		statusCode := http.StatusInternalServerError
+		message := "Failed to create post"
+
 		if strings.Contains(err.Error(), "wait a bit") {
 			statusCode = http.StatusTooManyRequests
+			message = "Too many requests. Please wait before posting again"
 		} else if strings.Contains(err.Error(), "content") {
 			statusCode = http.StatusBadRequest
+			message = "Invalid content"
 		}
-		w.WriteHeader(statusCode)
+
+		http.Error(w, message, statusCode)
 		return
 	}
 
-	json.NewEncoder(w).Encode(newPost)
+	// Set response header and encode
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(newPost); err != nil {
+		log.Printf("Error encoding response: %v", err)
+		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
+	}
 }
 
 func (pc PostController) HandleReactToPost(w http.ResponseWriter, r *http.Request) {
 	token, err := r.Cookie("session_token")
 	if err == http.ErrNoCookie {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	} else if err != nil {
-		pc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusInternalServerError,
-			Error:      "Unexpected Error While Reading Cookie",
-		})
 		return
 	}
 
-	if r.Method != http.MethodPost {
-		pc.ShowErrorPage(w, ErrorMessage{
-			StatusCode: http.StatusMethodNotAllowed,
-			Error:      "Method not allowed",
-		})
+	if r.Method != http.MethodPatch {
 		return
 	}
-	id := r.FormValue("postId")
+
+	id := r.URL.Query().Get("postId")
+	reaction := r.URL.Query().Get("reaction")
 	ID, err := uuid.Parse(id)
 	if err != nil {
 		fmt.Printf("Failed to parse this ID %v to UUID: %v\n", id, err)
 		return
 	}
 	like := true
-	if r.FormValue("isLike") == "0" {
+	if reaction == "dislike" {
 		like = false
 	}
-	pc.postService.ReactToPost(ID, token.Value, like)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+
+	_, err = pc.postService.ReactToPost(ID, token.Value, like)
+	if err != nil {
+		return
+	}
+	likes, dislikes, err := pc.postService.GetPostReactions(&ID)
+	if err != nil {
+		return
+	}
+
+	type response struct {
+		Likes    int `json:"likes_number"`
+		Dislikes int `json:"dislikes_number"`
+	}
+
+	res := response{
+		Likes:    likes,
+		Dislikes: dislikes,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(&res)
 }
 
 func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Request) {
@@ -154,23 +176,14 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 	}
 
 	var userID *uuid.UUID
-	// var isAuthenticated bool
-	// var username string
 
 	cookie, err := r.Cookie("session_token")
 	if err == nil {
 		user, err := pc.postService.GetUserFromSessionToken(cookie.Value)
 		if err == nil && user != nil {
-			// isAuthenticated = true
 			userID = &user.ID
-			// username = user.UserName
 		}
 	}
-
-	// posts, err := pc.postService.GetPosts()
-	// if err != nil {
-	// 	return
-	// }
 
 	selectedCategoryNames := r.URL.Query()["category-filter"]
 	Radio := r.URL.Query().Get("postFilter")
@@ -182,8 +195,17 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 		likedPosts = true
 	case "":
 	default:
-
 		return
+	}
+
+	scn := make([]string, 0)
+	for _, selected := range selectedCategoryNames {
+		_, s, _ := strings.Cut(selected, "category-filter=")
+		if s == "" {
+			s = selected
+			break
+		}
+		scn = append(scn, s)
 	}
 
 	hasFilters := len(selectedCategoryNames) > 0 || myPosts || likedPosts
@@ -198,31 +220,32 @@ func (pc *PostController) HandleFilteredPosts(w http.ResponseWriter, r *http.Req
 
 	// Convert category names to IDs
 	var selectedIDs []uuid.UUID
-	selectedMap := make(map[string]bool)
-	for _, selected := range selectedCategoryNames {
-		found := false
-		for _, cat := range categories {
-			if cat.Name == selected {
-				found = true
-				selectedIDs = append(selectedIDs, cat.ID)
-				selectedMap[selected] = true
-				break
+	if len(scn) > 0 {
+		for _, selected := range scn {
+			found := false
+			for _, cat := range categories {
+				if cat.Name == selected {
+					found = true
+					selectedIDs = append(selectedIDs, cat.ID)
+					break
+				}
 			}
-		}
-		if !found {
-			return
+			if !found {
+				return
+			}
 		}
 	}
 
-	filter := &entity.PostFilter{
+	filter := entity.PostFilter{
 		CategoryIDs: selectedIDs,
 		MyPosts:     myPosts,
 		LikedPosts:  likedPosts,
 		AuthorID:    userID,
 	}
 
-	filteredPosts, err := pc.postService.GetFilteredPostsWithDetails(*filter)
+	filteredPosts, err := pc.postService.GetFilteredPostsWithDetails(filter)
 	if err != nil {
+		log.Print(err)
 		return
 	}
 
@@ -236,4 +259,25 @@ func (c *PostController) ShowErrorPage(w http.ResponseWriter, data ErrorMessage)
 	if err != nil {
 		http.Error(w, data.Error, data.StatusCode)
 	}
+}
+
+func (c *PostController) HandleFetchPosts(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		return
+	}
+
+	postsStart := r.URL.Query().Get("start")
+	postsEnd := r.URL.Query().Get("end")
+
+	ps, _ := strconv.Atoi(postsStart)
+	pe, _ := strconv.Atoi(postsEnd)
+
+	limit := (pe - ps) + 1
+	offset := ps - 1
+
+	posts, err := c.postService.GetPostsWithPagination(uint32(limit), uint32(offset))
+	if err != nil {
+		return
+	}
+	json.NewEncoder(w).Encode(posts)
 }
