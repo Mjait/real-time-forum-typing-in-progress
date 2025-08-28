@@ -4,12 +4,12 @@ import "forum/usecase"
 
 
 type MessageController struct {
-	authService *usecase.AuthService
+	messageService *usecase.Messageservice
 }
 
-func NewMessageController(authService *usecase.AuthService) *MessageController{
+func NewMessageController(messageService *usecase.Messageservice) *MessageController{
 	return &MessageController{
-		authService: authService,
+		messageService: messageService,
 	}
 }
 
