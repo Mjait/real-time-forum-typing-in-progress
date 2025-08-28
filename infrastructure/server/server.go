@@ -79,7 +79,7 @@ func MyServer(db *sql.DB) *http.Server {
 	mux.HandleFunc("/auth/status", auth_controller.CheckAuthStatus)
 	mux.HandleFunc("/", auth_controller.HandleRoot)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("infrastructure/ui/static"))))
-	mux.Handle("/ws", me)
+	mux.HandleFunc("/ws", message_controler.HandelwebSocket)
 
 	server := &http.Server{
 		Addr:    ":8080",
