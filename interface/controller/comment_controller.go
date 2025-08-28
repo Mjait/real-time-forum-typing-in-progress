@@ -98,28 +98,45 @@ func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.
 func (cc *CommentController) HandleReactToComment(w http.ResponseWriter, r *http.Request) {
 	token, err := r.Cookie("session_token")
 	if err == http.ErrNoCookie {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	} else if err != nil {
 		return
 	}
 
-	if r.Method != http.MethodPost {
+	if r.Method != http.MethodPatch {
 		return
 	}
-	id := r.FormValue("CommentID")
+	id := r.URL.Query().Get("commentId")
 	ID, err := uuid.Parse(id)
 	if err != nil {
 		fmt.Printf("Failed to parse this ID %v to UUID: %v\n", id, err)
 		return
 	}
+
+	reaction := r.URL.Query().Get("reaction")
 	like := true
-	if r.FormValue("isLike") == "0" {
+	if reaction == "dislike" {
 		like = false
 	}
 	cc.commentService.ReactToComment(&ID, token.Value, like)
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	likes, dislikes, err := cc.commentService.GetCommentReactionsCount(&ID)
+	if err != nil {
+		return
+	}
+
+	type response struct {
+		Likes    int `json:"likes_number"`
+		Dislikes int `json:"dislikes_number"`
+	}
+
+	res := response{
+		Likes:    likes,
+		Dislikes: dislikes,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(&res)
 }
 
 func (cc *CommentController) HandleGetComments(w http.ResponseWriter, r *http.Request) {

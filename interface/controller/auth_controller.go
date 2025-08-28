@@ -75,9 +75,6 @@ func (c *AuthController) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(r.Body).Decode(&l)
 	defer r.Body.Close()
 
-	// email := r.PostFormValue("email")
-	// password := r.PostFormValue("password")
-
 	email := l.Email
 	password := l.Password
 
@@ -123,5 +120,20 @@ func (c *AuthController) HandleLogout(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 	})
 
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"success": true})
+}
+
+func (c *AuthController) CheckAuthStatus(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session_token")
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]bool{"authenticated": false})
+		return
+	}
+	_, err = c.authService.ValidateSession(cookie.Value)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]bool{"authenticated": false})
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]bool{"authenticated": true})
 }

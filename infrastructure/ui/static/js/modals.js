@@ -67,15 +67,13 @@ export class Modals {
         upvoteBtn.className = 'action-btn upvote'
         upvoteBtn.dataset.action = 'like'
         upvoteBtn.dataset.postId = post.id
-        if (post.like_count == undefined) { post.like_count = 0 }
-        if (post.dislike_count == undefined) { post.dislike_count = 0 }
-        upvoteBtn.innerHTML = `<span>↑</span><span class="count">${post.like_count}</span>`
+        upvoteBtn.innerHTML = `<span>↑</span><span class="count">${post.like_count || 0}</span>`
         // like btn
         const downvoteBtn = document.createElement('button')
         downvoteBtn.className = 'action-btn downvote'
         downvoteBtn.dataset.action = 'dislike'
         downvoteBtn.dataset.postId = post.id
-        downvoteBtn.innerHTML = `<span>↓</span><span class="count">${post.dislike_count}</span>`
+        downvoteBtn.innerHTML = `<span>↓</span><span class="count">${post.dislike_count || 0}</span>`
         // comments btn
         const commentsBtn = document.createElement('button')
         commentsBtn.className = 'action-btn comment-toggle'
@@ -416,9 +414,9 @@ export class Modals {
 
     async loadComments(postId, container, start = 1, end = 20) {
         if (start === 1) {
-            container.innerHTML = ''; // Clear on first load
+            container.innerHTML = '';
         }
-        
+
         try {
             const comments = await this.post.getPostComments(postId, start, end);
 
@@ -434,13 +432,56 @@ export class Modals {
                 commentText.className = 'comment-text';
                 commentText.textContent = comment.content;
 
-                commentDiv.append(commentHeader, commentText);
+                const commentActions = document.createElement('div');
+                commentActions.className = 'comment-actions';
+
+                // Like button
+                const upvoteBtn = document.createElement('button');
+                upvoteBtn.className = 'action-btn upvote';
+                upvoteBtn.dataset.action = 'like';
+                upvoteBtn.dataset.commentId = comment.id;
+                upvoteBtn.innerHTML = `<span>↑</span><span class="count">${comment.like_count || 0}</span>`;
+
+                // Dislike button  
+                const downvoteBtn = document.createElement('button');
+                downvoteBtn.className = 'action-btn downvote';
+                downvoteBtn.dataset.action = 'dislike';
+                downvoteBtn.dataset.commentId = comment.id;
+                downvoteBtn.innerHTML = `<span>↓</span><span class="count">${comment.dislike_count || 0}</span>`;
+
+                commentActions.append(upvoteBtn, downvoteBtn);
+                commentDiv.append(commentHeader, commentText, commentActions);
                 container.appendChild(commentDiv);
+
+                this.addCommentEventListeners([upvoteBtn, downvoteBtn]);
             });
             this.setupCommentPagination(container, postId, end)
         } catch (error) {
             this.showNotification('No enough comments', 'Error')
         }
+    }
+
+    addCommentEventListeners(elements) {
+        const throttleReaction = this.throttle(async (element) => {
+            try {
+                const r = await this.post.reactToComment(element.dataset.commentId, element.dataset.action);
+                const comment = element.closest('.modal-comment');
+                const likeSpan = comment.querySelector('.upvote .count');
+                const dislikeSpan = comment.querySelector('.downvote .count');
+                likeSpan.textContent = r.likes_number;
+                dislikeSpan.textContent = r.dislikes_number;
+            } catch (e) {
+                if (e.message.includes('UNAUTHORIZED')) {
+                    this.showLoginModal();
+                }
+            }
+        }, 1000)
+
+        elements.forEach(element => {
+            element.addEventListener('click', () => {
+                throttleReaction(element)
+            })
+        })
     }
 
     setupCommentPagination(container, postId, cEnd) {
@@ -451,7 +492,7 @@ export class Modals {
             await this.loadComments(postId, container, nextStart, nextEnd)
             nextStart = nextEnd + 1
             nextEnd += 20
-        }, 2500)
+        }, 500)
 
         container.addEventListener('scroll', () => {
             if (container.scrollTop + container.clientHeight >= container.scrollHeight - 50) {
@@ -471,8 +512,7 @@ export class Modals {
     }
 
     addEventListeners(elements) {
-        for (let index = 0; index < elements.length; index++) {
-            const element = elements[index];
+        elements.forEach(element => {
             element.addEventListener('click', async () => {
                 switch (element.dataset.action) {
                     case 'like':
@@ -515,6 +555,6 @@ export class Modals {
                         break;
                 }
             })
-        }
+        })
     }
 }

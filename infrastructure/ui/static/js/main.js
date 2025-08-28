@@ -6,7 +6,7 @@ class ForumApp {
         this.post = new Post()
         this.modals = new Modals(this.post)
         this.pagination = { start: 1, end: 20, pageSize: 20 }
-        this.state = { isFiltered: false }
+        this.state = { isFiltered: false, isAuthenticated: false }
         this.initializeElements()
         this.bindEvents()
         this.loadInitialData()
@@ -19,25 +19,48 @@ class ForumApp {
             createToggle: document.querySelector('.create-post-toggle'),
             cancelFiltersBtn: document.querySelector('.btn.all-posts'),
             filterForm: document.querySelector('.filter-form'),
-            createForm: document.querySelector('.create-form')
+            createForm: document.querySelector('.create-form'),
+            authButton: document.querySelector('#auth-toggle')
         }
     }
 
     bindEvents() {
         this.elements.cancelFiltersBtn.addEventListener('click', () => this.clearFilters())
         this.elements.createToggle.addEventListener('click', () => this.toggleCreateForm())
+        this.elements.authButton.addEventListener('click', () => this.handleAuth())
         this.elements.cancelCreatePost.addEventListener('click', () => this.toggleCreateForm())
         this.elements.filterForm.addEventListener('submit', (e) => this.handleFilter(e))
         this.elements.createForm.addEventListener('submit', (e) => this.handleCreatePost(e))
         window.addEventListener('scroll', () => this.handleScroll())
     }
 
+    handleAuth() {
+        if (!this.state.isAuthenticated) {
+            this.modals.showLoginModal()
+        } else {
+            this.post.logout()
+            window.location.reload();
+        }
+    }
+
     async loadInitialData() {
+        await this.updateAuthButton()
         this.throttledLoadMore()
         try {
             await this.post.fetchFriends()
         } catch (e) {
             this.modals.showNotification('Failed to load posts', 'Error')
+        }
+    }
+
+    async updateAuthButton() {
+        try {
+            const authStatus = await this.post.checkAuthStatus();
+            this.elements.authButton.textContent = authStatus.authenticated ? 'Logout' : 'Login';
+            this.state.isAuthenticated = authStatus.authenticated;
+        } catch (error) {
+            this.elements.authButton.textContent = 'Login';
+            this.state.isAuthenticated = false;
         }
     }
 
@@ -61,16 +84,18 @@ class ForumApp {
         const categoriesFilter = formData.getAll('category-filter')
         const postsFilter = formData.getAll('postFilter')
 
+        if (categoriesFilter.length == 0 && postsFilter.length == 0) { return }
+
         try {
             const result = await this.post.getPostsByFilter(categoriesFilter, postsFilter)
-            if (!result?.length) {
+            if (!result || result.length === 0) {
                 this.modals.showNotification('No Posts Available', 'No Posts')
                 return
             }
 
             this.elements.feed.innerHTML = ''
-            result.forEach(postData => this.modals.addPostToFeed(postData))
             this.state.isFiltered = true
+            result.forEach(postData => this.modals.addPostToFeed(postData))
         } catch (error) {
             this.modals.showNotification('Filter failed', 'Error')
         }
@@ -129,7 +154,7 @@ class ForumApp {
         } catch (error) {
             console.error('Failed to load more posts:', error)
         }
-    }, 2500)
+    }, 300)
 
     throttle(func, delay) {
         let canCall = true

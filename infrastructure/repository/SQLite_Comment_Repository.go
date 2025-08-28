@@ -81,7 +81,7 @@ func (r *SQLiteCommentRepository) GetByID(commentID uuid.UUID) (*entity.Comment,
 
 func (r *SQLiteCommentRepository) GetByPostID(postID uuid.UUID, limit, offset uint32) ([]entity.Comment, error) {
 	query := `SELECT id, content, user_id, post_id, createdat 
-			  FROM comments WHERE post_id = ? ORDER BY createdat ASC LIMIT ? OFFSET ?`
+			  FROM comments WHERE post_id = ? ORDER BY createdat DESC LIMIT ? OFFSET ?`
 
 	rows, err := r.db.Query(query, postID.String(), limit, offset)
 	if err != nil {
