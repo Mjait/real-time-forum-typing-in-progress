@@ -3,31 +3,164 @@ export class Modals {
         this.post = post
     }
 
+    removeFriend(friendId) {
+        const friendContainer = document.querySelector(`[data-userId="${friendId}"]`)
+
+        if (friendContainer) {
+            friendContainer.remove()
+        }
+    }
 
     displayFriend(friend) {
         const friendsContainer = document.querySelector('.friends-container')
 
         const friendItem = document.createElement('div')
         friendItem.className = 'friend-item'
+        friendItem.dataset.userId = friend.userId
 
         const friendAvatar = document.createElement('div')
         friendAvatar.className = 'friend-avatar'
-        friendAvatar.textContent = friend.fullName.substring(0, 2).toUpperCase()
+        friendAvatar.textContent = friend.username.substring(0, 2).toUpperCase()
 
         const friendInfo = document.createElement('div')
         friendInfo.className = 'friend-info'
 
         const friendName = document.createElement('span')
         friendName.className = 'friend-name'
-        friendName.textContent = friend.fullName
+        friendName.textContent = friend.username
 
         const friendStatus = document.createElement('span')
         friendStatus.className = 'friend-status online'
         friendStatus.textContent = 'Online'
 
+        const messageIndicator = document.createElement('div')
+        messageIndicator.className = 'message-indicator'
+
         friendInfo.append(friendName, friendStatus)
-        friendItem.append(friendAvatar, friendInfo)
+        friendItem.append(friendAvatar, friendInfo, messageIndicator)
         friendsContainer.appendChild(friendItem)
+
+        friendItem.addEventListener('click', async () => {
+            try {
+                const conversation = await this.post.fetchConversation()
+
+                this.showConversationModal(friend.userId, friend.username, conversation)
+            } catch (e) {
+                throw new Error(e);
+            }
+        })
+    }
+
+    showConversationModal(friendId, friendUsername, conversation) {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+
+        const container = document.createElement('div');
+        container.className = 'conversation-modal';
+        container.dataset.userId = friendId
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'modal-header';
+
+        const title = document.createElement('h3');
+        title.textContent = `${friendUsername}`;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'modal-close';
+        closeBtn.textContent = '×';
+        closeBtn.onclick = () => overlay.remove();
+
+        header.append(title, closeBtn);
+
+        // Messages list
+        const messagesList = document.createElement('div');
+        messagesList.className = 'modal-messages-list';
+
+        // Message form
+        const messageForm = document.createElement('form');
+        messageForm.className = 'modal-message-form';
+
+        const textarea = document.createElement('textarea');
+        textarea.placeholder = 'Type a message...';
+        textarea.className = 'form-input';
+        textarea.rows = 2;
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'btn create-post';
+        submitBtn.textContent = 'Send';
+
+        messageForm.append(textarea, submitBtn);
+        container.append(header, messagesList, messageForm);
+        overlay.appendChild(container);
+        document.body.appendChild(overlay);
+
+        this.loadConversation(friendId, messagesList, conversation);
+
+        messageForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const content = textarea.value.trim();
+            if (!content) return;
+
+            try {
+                const newMessage = {
+                    content: content,
+                    from_userId: "my id",
+                    to_userId: friendId,
+                    send_at: new Date().toISOString(),
+                    type: "friend_message",
+                    Delivred: false
+                };
+
+                window.Socket.send(JSON.stringify(newMessage))
+                const messageElement = this.showMessage(newMessage, friendId);
+                const messagesList = document.querySelector('.modal-messages-list');
+                messagesList.appendChild(messageElement);
+                messagesList.scrollTop = messagesList.scrollHeight;
+
+                textarea.value = '';
+            } catch (error) {
+                this.showNotification(error.message, 'Message Failed');
+            }
+        });
+    }
+
+    loadConversation(friendId, messagesList, conversation) {
+        messagesList.innerHTML = '';
+
+        conversation.messages.forEach((message) => {
+            const messageItem = this.showMessage(message, friendId);
+            messagesList.appendChild(messageItem);
+        });
+
+        messagesList.scrollTop = messagesList.scrollHeight;
+    }
+
+    showMessage(message, friendId) {
+        const fId = document.querySelector('.conversation-modal')
+        if (fId.dataset.userId != friendId) { return }
+
+        const messageItem = document.createElement('div');
+        messageItem.className = `message-item ${message.from_userId === friendId ? 'received' : 'sent'}`;
+
+        const messageContent = document.createElement('div');
+        messageContent.className = 'message-content';
+        messageContent.textContent = message.content;
+
+        const messageTime = document.createElement('div');
+        messageTime.className = 'message-time';
+        messageTime.textContent = new Date(message.send_at).toLocaleString();
+
+        messageContent.appendChild(messageTime);
+        messageItem.appendChild(messageContent);
+
+        return messageItem;
+    }
+
+    messageNotification(userId) {
+        const friendContainer = document.querySelector(`[data-userId="${userId}"]`)
+        friendContainer.querySelector('.message-indicator').style.display = 'block'
     }
 
     addPostToFeed(post, newPost = false) {
@@ -77,7 +210,7 @@ export class Modals {
         // comments btn
         const commentsBtn = document.createElement('button')
         commentsBtn.className = 'action-btn comment-toggle'
-        commentsBtn.innerHTML = `<span>💬</span><span class="count">0</span>`
+        commentsBtn.innerHTML = `<span>💬</span><span class="count">${post.comments_count || 0}</span>`
         commentsBtn.dataset.action = 'comments'
         commentsBtn.dataset.postId = post.id
 
@@ -89,10 +222,6 @@ export class Modals {
 
         postContent.append(header, text, footer)
         postCard.append(postContent)
-
-        document.addEventListener('click', () => {
-
-        })
 
         if (newPost) {
             document.querySelector('.posts-container').prepend(postCard)

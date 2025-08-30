@@ -12,7 +12,7 @@ type User struct {
 	FirstName    string    `json:"firstName" db:"firstName"`
 	LastName     string    `json:"lastName" db:"lastName"`
 	Age          uint8     `json:"age" db:"age"`
-	Gender       byte      `json:"gender" db:"gender"`
+	Gender       string    `json:"gender" db:"gender"`
 	Email        string    `json:"email" db:"email"`
 	PasswordHash string    `json:"-" db:"password_hash"`
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`

@@ -22,10 +22,10 @@ func (r *SQLiteUserRepository) Create(user *entity.User) error {
 	user.ID = uuid.New()
 	user.CreatedAt = time.Now()
 
-	query := `INSERT INTO user (id, nickName, email, password_hash, created_at)
-			  VALUES (?, ?, ?, ?, ?)`
+	query := `INSERT INTO user (id, nickName, firstName, lastName, email, password_hash, gender, age, created_at)
+			  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
-	_, err := r.db.Exec(query, user.ID.String(), user.NickName, user.Email, user.PasswordHash, user.CreatedAt)
+	_, err := r.db.Exec(query, user.ID.String(), user.NickName, user.FirstName, user.LastName, user.Email, user.PasswordHash, user.Gender, user.Age, user.CreatedAt)
 	return err
 }
 

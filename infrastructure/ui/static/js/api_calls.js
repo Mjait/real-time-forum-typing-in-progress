@@ -95,14 +95,65 @@ export class Post {
         }
     }
 
+    async fetchConversation(friendId) {
+        const mockConversation = {
+            "messages": [
+                {
+                    "content": "Hey! How's your React project going?",
+                    "from_userId": "123e4567-e89b-12d3-a456-426614174000",
+                    "to_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
+                    "send_at": "2025-08-29T08:30:00Z",
+                    "type": "friend_message",
+                    "Delivred": true
+                },
+                {
+                    "content": "Pretty good! Just finished the authentication system. What about your game dev course?",
+                    "from_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
+                    "to_userId": "123e4567-e89b-12d3-a456-426614174000",
+                    "send_at": "2025-08-29T08:35:00Z",
+                    "type": "friend_message",
+                    "Delivred": true
+                },
+                {
+                    "content": "Amazing! Learning Unity physics. Want to collaborate on a small project?",
+                    "from_userId": "123e4567-e89b-12d3-a456-426614174000",
+                    "to_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
+                    "send_at": "2025-08-29T09:15:00Z",
+                    "type": "friend_message",
+                    "Delivred": true
+                },
+                {
+                    "content": "Absolutely! Let's discuss it over coffee tomorrow.",
+                    "from_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
+                    "to_userId": "123e4567-e89b-12d3-a456-426614174000",
+                    "send_at": "2025-08-29T09:20:00Z",
+                    "type": "friend_message",
+                    "Delivred": true
+                }
+            ]
+        }
+        if (true) {
+            return mockConversation
+        }
+        try {
+            const response = await fetch(`/conversations/?friendId=${friendId}`, {
+                method: 'GET',
+                headers: { 'content-type': 'application/json' },
+            })
+            return await response.json()
+        } catch (e) {
+            throw new Error(e);
+        }
+    }
+
     async fetchFriends() {
         const f = new Friend()
         try {
             const friends = await f.getAllFriends()
-            friends.forEach(friend => {
-                modals.displayFriend(friend)
-            })
+            this.connectToSocket()
+            return friends
         } catch (e) {
+            console.error('Error in fetchFriends:', e)
             if (e.message.includes("UNAUTHORIZED")) {
                 modals.showLoginModal()
                 return
@@ -181,5 +232,42 @@ export class Post {
             throw new Error(error);
 
         }
+    }
+
+    connectToSocket() {
+        const wsUrl = 'ws://localhost/ws'
+
+        const socket = new WebSocket(wsUrl)
+        window.Socket = socket
+
+        socket.onmessage = function (event) {
+            const data = JSON.parse(event.data)
+
+            switch (data.Type) {
+                case 'friend_connected':
+                    this.modals.displayFriend(data)
+                    break;
+
+                case 'friend_disconnected':
+                    this.modals.removeFriend(data.userId)
+                    break;
+
+                case 'message_received':
+                    TODO:
+                    this.modals.showMessage(data.content, data.from_userId);
+                    this.modals.messageNotification(data.from_userId)
+                    break;
+
+                default:
+                    break;
+            }
+        }
+        socket.onclose = function () {
+            console.log('WebSocket disconnected');
+        };
+
+        socket.onerror = function (error) {
+            console.error('WebSocket error:', error);
+        };
     }
 }

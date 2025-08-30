@@ -84,6 +84,7 @@ func MyServer(db *sql.DB) *http.Server {
 	mux.HandleFunc("/post/comments", comment_controller.HandleGetComments)
 	mux.HandleFunc("/posts", post_controller.HandleFetchPosts)
 	mux.HandleFunc("/auth/status", auth_controller.CheckAuthStatus)
+	//mux.HandleFunc("/ws", message_controler.HandelwebSocket)
 	mux.HandleFunc("/", auth_controller.HandleRoot)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("infrastructure/ui/static"))))
 	
