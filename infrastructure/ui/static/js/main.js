@@ -20,7 +20,8 @@ class ForumApp {
             cancelFiltersBtn: document.querySelector('.btn.all-posts'),
             filterForm: document.querySelector('.filter-form'),
             createForm: document.querySelector('.create-form'),
-            authButton: document.querySelector('#auth-toggle')
+            authButton: document.querySelector('#auth-toggle'),
+            friendsSection: document.querySelector('.friends-container')
         }
     }
 
@@ -44,6 +45,7 @@ class ForumApp {
     }
 
     async loadInitialData() {
+        this.elements.friendsSection.innerHTML = ''
         await this.updateAuthButton()
         this.throttledLoadMore()
         try {
