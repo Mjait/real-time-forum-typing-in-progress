@@ -14,3 +14,9 @@ type Messages struct {
 	SendAt   time.Time `json:"send_at" db:"send_at"`
 	Delivred bool 	   `json:"Delivred" db:"Delivred"` // true for Delivred
 }
+
+type FriendConnectionMsg struct {
+    Type     string    `json:"type"` // 'friend_connected' or 'friend_disconnected'
+    UserID   uuid.UUID `json:"userId"`
+    Username string    `json:"username"`
+}

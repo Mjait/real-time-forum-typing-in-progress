@@ -32,6 +32,9 @@ func (r *SQLiteUserSessionRepository) Create(session *entity.UserSession) error 
 }
 
 func (r *SQLiteUserSessionRepository) GetByToken(token string) (*entity.UserSession, error) {
+	fmt.Println("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+	fmt.Println("getbytoken to get 9999999999999999999999999999999999999")
+	fmt.Println("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
 	query := `SELECT id, user_id, session_token, expires_at, created_at 
 			  FROM user_sessions WHERE session_token = ?`
 
