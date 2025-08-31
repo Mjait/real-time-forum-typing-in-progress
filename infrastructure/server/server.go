@@ -10,6 +10,8 @@ import (
 	"forum/interface/controller"
 	"forum/interface/middleware"
 	"forum/usecase"
+
+	//"github.com/gorilla/websocket"
 )
 
 var tmpl1 *template.Template
@@ -33,7 +35,7 @@ func MyServer(db *sql.DB) *http.Server {
 	category_infra_repo := infra_repository.NewSQLiteCategoryRepository(db)
 	post_reaction_infra_repo := infra_repository.NewSQLitePostReactionRepository(db)
 	// test messges
-	message_infra_repo := infra_repository.NewSQLiteMessageRepository(db)
+	//message_infra_repo := infra_repository.NewSQLiteMessageRepository(db)
 	//
 
 	comment_reaction_infra_repo := infra_repository.NewSQLiteCommentReactionRepository(db)
@@ -51,7 +53,8 @@ func MyServer(db *sql.DB) *http.Server {
 	category_usecase := usecase.NewCategoryService(category_infra_repo, postCategory_infra_repo, session_infra_repo, user_infra_repo)
 
 	// message service
-	message_service := usecase.NewMessageservice(user_infra_repo, message_infra_repo)
+	//message_service := usecase.NewMessageservice(user_infra_repo, message_infra_repo)
+	websocket_service := usecase.NewWebSocketService(post_usecase)
 	//
 
 	auth_controller := controller.NewAuthController(auth_usecase, post_usecase, tmpl1)
@@ -61,13 +64,17 @@ func MyServer(db *sql.DB) *http.Server {
 	comment_controller := controller.NewCommentController(post_usecase, comment_usecase, category_usecase, tmpl1)
 
 	// message controler
-	message_controler := controller.NewMessageController(message_service)
+//	message_controler := controller.NewMessageController(message_service,post_usecase)
 	//
+
+	websocket_controller := controller.Newwebsocketcontroller(websocket_service)
 
 	middleware := middleware.NewAuthMiddleware(auth_usecase)
 
 	mux.HandleFunc("/signup", middleware.GuestOnly(auth_controller.HandleSignup))
 	mux.HandleFunc("/login", middleware.GuestOnly(auth_controller.HandleLogin))
+	//mux.HandleFunc("/ws", message_controler.HandelwebSocket)
+	mux.HandleFunc("/ws", websocket_controller.HandleWebSocket)
 	mux.HandleFunc("/logout", auth_controller.HandleLogout)
 	mux.HandleFunc("/post/create", middleware.VerifiedAuth(post_controller.HandleCreatePost))
 	mux.HandleFunc("/post/filter", middleware.VerifiedAuth(post_controller.HandleFilteredPosts))
@@ -77,10 +84,10 @@ func MyServer(db *sql.DB) *http.Server {
 	mux.HandleFunc("/post/comments", comment_controller.HandleGetComments)
 	mux.HandleFunc("/posts", middleware.VerifiedAuth(post_controller.HandleFetchPosts))
 	mux.HandleFunc("/auth/status", auth_controller.CheckAuthStatus)
-	mux.HandleFunc("/ws", message_controler.HandelwebSocket)
+	//mux.HandleFunc("/ws", message_controler.HandelwebSocket)
 	mux.HandleFunc("/", auth_controller.HandleRoot)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("infrastructure/ui/static"))))
-
+	
 	server := &http.Server{
 		Addr:    ":8080",
 		Handler: middleware.Log(mux),

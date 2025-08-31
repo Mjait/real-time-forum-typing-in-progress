@@ -1,4 +1,5 @@
 export class Modals {
+    static instance = null
     constructor(post) {
         this.post = post
     }
@@ -41,13 +42,14 @@ export class Modals {
         friendsContainer.appendChild(friendItem)
 
         friendItem.addEventListener('click', async () => {
-            try {
-                const conversation = await this.post.fetchConversation()
+            // try {
+                const conversation = this.post.fetchConversation()
 
                 this.showConversationModal(friend.userId, friend.username, conversation)
-            } catch (e) {
-                throw new Error(e);
-            }
+            // } catch (e) {
+            //     console.log(e.stack())
+            //     throw new Error(e);
+            // }
         })
     }
 
@@ -88,8 +90,8 @@ export class Modals {
 
         const submitBtn = document.createElement('button');
         submitBtn.type = 'submit';
-        submitBtn.className = 'btn create-post';
-        submitBtn.textContent = 'Send';
+        submitBtn.className = 'btn send-message';
+        submitBtn.textContent = 'Sendssss'
 
         messageForm.append(textarea, submitBtn);
         container.append(header, messagesList, messageForm);
@@ -97,9 +99,10 @@ export class Modals {
         document.body.appendChild(overlay);
 
         this.loadConversation(friendId, messagesList, conversation);
-
+        console.log(messageForm, "yess");
         messageForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            console.log(newMessage) 
             const content = textarea.value.trim();
             if (!content || content.trim().length < 1) {
                 this.showNotification('Message cannot be empty.', 'Validation Error');
@@ -115,54 +118,64 @@ export class Modals {
             try {
                 const newMessage = {
                     content: content,
-                    from_userId: "my id",
-                    to_userId: friendId,
+                    from_userId: friendId,
+                    to_userId: "ad0bf965-949e-4093-978e-4ab49a9e4ddc",
                     send_at: new Date().toISOString(),
                     type: "friend_message",
                     Delivred: false
                 };
 
-                window.Socket.send(JSON.stringify(newMessage))
-                const messageElement = this.showMessage(newMessage, friendId);
-                const messagesList = document.querySelector('.modal-messages-list');
-                messagesList.appendChild(messageElement);
-                messagesList.scrollTop = messagesList.scrollHeight;
+                console.log(newMessage)
+                // window.Socket.send(JSON.stringify(newMessage))
+                // this.showMessage(newMessage);
 
-                textarea.value = '';
             } catch (error) {
                 this.showNotification(error.message, 'Message Failed');
             }
         });
     }
 
-    loadConversation(friendId, messagesList, conversation) {
-        messagesList.innerHTML = '';
+    loadConversation(messagesList, conversation) {
+        console.log(messagesList, conversation);
+        // messagesList.innerHTML = '';
 
-        conversation.messages.forEach((message) => {
-            const messageItem = this.showMessage(message, friendId);
-            messagesList.appendChild(messageItem);
+        conversation.messages.foreach((message) => {
+            this.showMessage(message);
         });
-
-        messagesList.scrollTop = messagesList.scrollHeight;
     }
 
-    showMessage(message, friendId) {
-        const fId = document.querySelector('.conversation-modal')
-        if (fId.dataset.userId != friendId) { return }
+    showMessage(data) {
+        console.log(data);
+
+        const conversationModal = document.querySelector('.conversation-modal');
+        if (!conversationModal) return null;
+
+        const friendId = conversationModal.dataset.userId;
+
+        // if (data.from_userId !== friendId && data.to_userId !== friendId) {
+        //     console.log("NULL")
+        //     return null;
+        // }
 
         const messageItem = document.createElement('div');
-        messageItem.className = `message-item ${message.from_userId === friendId ? 'received' : 'sent'}`;
+        messageItem.className = `message-item ${data.from_userId === friendId ? 'received' : 'sent'}`;
 
         const messageContent = document.createElement('div');
         messageContent.className = 'message-content';
-        messageContent.textContent = message.content;
+        messageContent.textContent = data.content;
 
         const messageTime = document.createElement('div');
         messageTime.className = 'message-time';
-        messageTime.textContent = new Date(message.send_at).toLocaleString();
+        messageTime.textContent = new Date(data.send_at).toLocaleString();
 
         messageContent.appendChild(messageTime);
         messageItem.appendChild(messageContent);
+
+        const messagesList = document.querySelector('.modal-messages-list');
+        if (messagesList) {
+            messagesList.appendChild(messageItem);
+            messagesList.scrollTop = messagesList.scrollHeight;
+        }
 
         return messageItem;
     }
@@ -604,7 +617,7 @@ export class Modals {
 
         const submitBtn = document.createElement('button');
         submitBtn.type = 'submit';
-        submitBtn.className = 'btn create-post';
+        submitBtn.className = 'btn send-comment';
         submitBtn.textContent = 'Comment';
 
         commentForm.append(textarea, submitBtn);

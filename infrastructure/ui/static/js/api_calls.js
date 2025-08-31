@@ -1,6 +1,7 @@
 import { Friend } from './friend.js'
 export class Post {
     constructor() {
+
     }
 
     async createPost(content, categories) {
@@ -150,7 +151,7 @@ export class Post {
         const f = new Friend()
         try {
             const friends = await f.getAllFriends()
-            this.connectToSocket()
+            // this.connectToSocket()
             return friends
         } catch (e) {
             console.error('Error in fetchFriends:', e)
@@ -234,8 +235,8 @@ export class Post {
         }
     }
 
-    connectToSocket() {
-        const wsUrl = 'ws://localhost/ws'
+    connectToSocket(modals) {
+        const wsUrl = 'ws://localhost:8080/ws'
 
         const socket = new WebSocket(wsUrl)
         window.Socket = socket
@@ -243,19 +244,20 @@ export class Post {
         socket.onmessage = function (event) {
             const data = JSON.parse(event.data)
 
-            switch (data.Type) {
+            switch (data.type) {
                 case 'friend_connected':
-                    this.modals.displayFriend(data)
+                    modals.displayFriend(data)
                     break;
 
                 case 'friend_disconnected':
-                    this.modals.removeFriend(data.userId)
+                    modals.removeFriend(data.userId)
                     break;
 
-                case 'message_received':
+                case 'friend_message':
                     TODO:
-                    this.modals.showMessage(data.content, data.from_userId);
-                    this.modals.messageNotification(data.from_userId)
+                    console.log(data.content)
+                    modals.showMessage(data);
+                    modals.messageNotification(data.from_userId)
                     break;
 
                 default:

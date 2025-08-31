@@ -33,6 +33,7 @@ class ForumApp {
         this.elements.filterForm.addEventListener('submit', (e) => this.handleFilter(e))
         this.elements.createForm.addEventListener('submit', (e) => this.handleCreatePost(e))
         window.addEventListener('scroll', () => this.handleScroll())
+        this.post.connectToSocket(this.modals)
     }
 
     handleAuth() {
@@ -53,7 +54,6 @@ class ForumApp {
             onlineFrineds.forEach((friend) => {
                 this.modals.displayFriend(friend)
             })
-
         } catch (e) {
             this.modals.showNotification('Failed to load posts', 'Error')
         }

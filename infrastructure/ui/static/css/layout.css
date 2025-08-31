@@ -368,7 +368,9 @@ main {
     border: none;
 }
 
-.create-post {
+.create-post,
+.send-message,
+.send-comment {
     background: var(--primary-color);
     color: white;
 }
