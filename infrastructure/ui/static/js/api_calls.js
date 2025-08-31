@@ -1,10 +1,7 @@
 import { Friend } from './friend.js'
 export class Post {
-    constructor() {
-
-    }
-
-    async createPost(content, categories) {
+  
+    static async createPost(content, categories) {
         try {
             const response = await fetch('/post/create', {
                 method: 'POST',
@@ -26,7 +23,7 @@ export class Post {
         }
     }
 
-    async getPosts(start, end) {
+    static async getPosts(start, end) {
         try {
             const response = await fetch(`/posts?start=${start}&end=${end}`, {
                 method: 'GET',
@@ -38,7 +35,7 @@ export class Post {
         }
     }
 
-    async getPostsByFilter(categoriesFilter, postsFilter) {
+    static async getPostsByFilter(categoriesFilter, postsFilter) {
         const params = new URLSearchParams()
         categoriesFilter.forEach(category => params.append('category-filter', category));
         try {
@@ -52,7 +49,7 @@ export class Post {
         }
     }
 
-    async reactToPost(postId, reaction) {
+    static async reactToPost(postId, reaction) {
         try {
             const response = await fetch(`/post/reaction?reaction=${reaction}&postId=${postId}`, {
                 method: 'PATCH',
@@ -68,7 +65,7 @@ export class Post {
         }
     }
 
-    async reactToComment(commentId, reaction) {
+    static async reactToComment(commentId, reaction) {
         try {
             const response = await fetch(`/comment/reaction?reaction=${reaction}&commentId=${commentId}`, {
                 method: 'PATCH',
@@ -84,7 +81,7 @@ export class Post {
         }
     }
 
-    async getPostComments(postId, start, end) {
+    static async getPostComments(postId, start, end) {
         try {
             const response = await fetch(`/post/comments?postId=${postId}&start=${start}&end=${end}`, {
                 method: 'GET',
@@ -96,7 +93,7 @@ export class Post {
         }
     }
 
-    async fetchConversation(friendId) {
+    static async fetchConversation(friendId) {
         const mockConversation = {
             "messages": [
                 {
@@ -147,22 +144,21 @@ export class Post {
         }
     }
 
-    async fetchFriends() {
+    static async fetchFriends() {
         const f = new Friend()
         try {
             const friends = await f.getAllFriends()
-            // this.connectToSocket()
             return friends
         } catch (e) {
             console.error('Error in fetchFriends:', e)
             if (e.message.includes("UNAUTHORIZED")) {
-                modals.showLoginModal()
+                this.showLoginModal()
                 return
             }
         }
     }
 
-    async createComment(postId, content) {
+    static async createComment(postId, content) {
         try {
             const response = await fetch('/comment/create', {
                 method: 'POST',
@@ -181,7 +177,7 @@ export class Post {
         }
     }
 
-    async login(userName, password) {
+    static async login(userName, password) {
         try {
             const response = await fetch('/login', {
                 method: 'POST',
@@ -195,7 +191,7 @@ export class Post {
         }
     }
 
-    async signup(userData) {
+    static async signup(userData) {
         try {
             const response = await fetch(`/signup`, {
                 method: 'POST',
@@ -208,7 +204,7 @@ export class Post {
         }
     }
 
-    async logout() {
+    static async logout() {
         try {
             const response = await fetch(`/logout`, {
                 method: 'POST',
@@ -222,7 +218,7 @@ export class Post {
         }
     }
 
-    async checkAuthStatus() {
+    static async checkAuthStatus() {
         try {
             const response = await fetch('/auth/status', {
                 method: 'POST',
@@ -233,43 +229,5 @@ export class Post {
             throw new Error(error);
 
         }
-    }
-
-    connectToSocket(modals) {
-        const wsUrl = 'ws://localhost:8080/ws'
-
-        const socket = new WebSocket(wsUrl)
-        window.Socket = socket
-
-        socket.onmessage = function (event) {
-            const data = JSON.parse(event.data)
-
-            switch (data.type) {
-                case 'friend_connected':
-                    modals.displayFriend(data)
-                    break;
-
-                case 'friend_disconnected':
-                    modals.removeFriend(data.userId)
-                    break;
-
-                case 'friend_message':
-                    TODO:
-                    console.log(data.content)
-                    modals.showMessage(data);
-                    modals.messageNotification(data.from_userId)
-                    break;
-
-                default:
-                    break;
-            }
-        }
-        socket.onclose = function () {
-            console.log('WebSocket disconnected');
-        };
-
-        socket.onerror = function (error) {
-            console.error('WebSocket error:', error);
-        };
     }
 }

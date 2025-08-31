@@ -1,7 +1,9 @@
+import { Post } from "./api_calls.js"
+import { socket, WS_EVENTS } from "./socket.js"
+
 export class Modals {
-    static instance = null
-    constructor(post) {
-        this.post = post
+    constructor() {
+
     }
 
     removeFriend(friendId) {
@@ -42,18 +44,20 @@ export class Modals {
         friendsContainer.appendChild(friendItem)
 
         friendItem.addEventListener('click', async () => {
-            // try {
-                const conversation = this.post.fetchConversation()
-
+            try {
+                const conversation = await Post.fetchConversation()
                 this.showConversationModal(friend.userId, friend.username, conversation)
-            // } catch (e) {
-            //     console.log(e.stack())
-            //     throw new Error(e);
-            // }
-        })
+            } catch (e) {
+                throw new Error(e)
+            }
+        });
     }
 
+
     showConversationModal(friendId, friendUsername, conversation) {
+        const friendContainer = document.querySelector(`[data-user-id="${friendId}"]`)
+        friendContainer.querySelector('.message-indicator').style.display = 'none'
+
         const overlay = document.createElement('div');
         overlay.className = 'modal-overlay';
 
@@ -91,18 +95,15 @@ export class Modals {
         const submitBtn = document.createElement('button');
         submitBtn.type = 'submit';
         submitBtn.className = 'btn send-message';
-        submitBtn.textContent = 'Sendssss'
+        submitBtn.textContent = 'Send'
 
         messageForm.append(textarea, submitBtn);
         container.append(header, messagesList, messageForm);
         overlay.appendChild(container);
         document.body.appendChild(overlay);
 
-        this.loadConversation(friendId, messagesList, conversation);
-        console.log(messageForm, "yess");
         messageForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            console.log(newMessage) 
             const content = textarea.value.trim();
             if (!content || content.trim().length < 1) {
                 this.showNotification('Message cannot be empty.', 'Validation Error');
@@ -121,14 +122,16 @@ export class Modals {
                     from_userId: friendId,
                     to_userId: "ad0bf965-949e-4093-978e-4ab49a9e4ddc",
                     send_at: new Date().toISOString(),
-                    type: "friend_message",
                     Delivred: false
                 };
 
-                console.log(newMessage)
-                // window.Socket.send(JSON.stringify(newMessage))
-                // this.showMessage(newMessage);
+                socket.emit(WS_EVENTS.friendMessage, newMessage);
 
+                const messageElement = this.showMessage(newMessage);
+                const messagesList = document.querySelector('.modal-messages-list');
+                messagesList.appendChild(messageElement);
+                messagesList.scrollTop = messagesList.scrollHeight;
+                textarea.value = ''
             } catch (error) {
                 this.showNotification(error.message, 'Message Failed');
             }
@@ -139,23 +142,22 @@ export class Modals {
         console.log(messagesList, conversation);
         // messagesList.innerHTML = '';
 
-        conversation.messages.foreach((message) => {
+        conversation.messages.forEach((message) => {
             this.showMessage(message);
         });
     }
 
     showMessage(data) {
-        console.log(data);
-
         const conversationModal = document.querySelector('.conversation-modal');
-        if (!conversationModal) return null;
+        if (!conversationModal) {
+            this.messageNotification(data.from_userId)
+            return
+        };
+
+        // This dectates if the incoming message should be shown in the current open conversation
+        // if (data.from_userId != conversationModal.dataset.userId) { return }
 
         const friendId = conversationModal.dataset.userId;
-
-        // if (data.from_userId !== friendId && data.to_userId !== friendId) {
-        //     console.log("NULL")
-        //     return null;
-        // }
 
         const messageItem = document.createElement('div');
         messageItem.className = `message-item ${data.from_userId === friendId ? 'received' : 'sent'}`;
@@ -170,18 +172,17 @@ export class Modals {
 
         messageContent.appendChild(messageTime);
         messageItem.appendChild(messageContent);
+        const messagesList = document.querySelector(".modal-messages-list")
+        messagesList.appendChild(messageItem);
 
-        const messagesList = document.querySelector('.modal-messages-list');
-        if (messagesList) {
-            messagesList.appendChild(messageItem);
-            messagesList.scrollTop = messagesList.scrollHeight;
-        }
+        messagesList.scrollTop = messagesList.scrollHeight;
 
         return messageItem;
     }
 
     messageNotification(userId) {
-        const friendContainer = document.querySelector(`[data-userId="${userId}"]`)
+        console.log(userId)
+        const friendContainer = document.querySelector(`[data-user-id="${userId}"]`)
         friendContainer.querySelector('.message-indicator').style.display = 'block'
     }
 
@@ -354,10 +355,10 @@ export class Modals {
             }
 
             try {
-                await this.post.login(email, password);
-                overlay.remove();
-            } catch (err) {
-                this.showNotification('Failed to login. Please check your credentials.', 'Login Error');
+                await Post.login(emailInput.value, passwordInput.value)
+                overlay.remove()
+            } catch (e) {
+                this.showNotification('Failed To Login', 'Login')
             }
         });
 
@@ -563,14 +564,14 @@ export class Modals {
             }
 
             try {
-                await this.post.signup({
-                    nickName: nick,
-                    firstName: fName,
-                    lastName: lName,
-                    age: userAge,
-                    gender,
-                    email: userEmail,
-                    password: userPassword
+                await Post.signup({
+                    nickName: nickname.input.value,
+                    firstName: firstName.input.value,
+                    lastName: lastName.input.value,
+                    age: age.input.value,
+                    gender: genderSelect.value,
+                    email: email.input.value,
+                    password: password.input.value
                 });
                 this.showLoginModal();
                 overlay.remove();
@@ -628,13 +629,13 @@ export class Modals {
         this.loadComments(postId, commentsList);
 
         commentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
             const commentContent = textarea.value.trim()
             if (!commentContent || commentContent <= 12) {
                 this.showNotification('Comment should have at least 12 chracters', 'Comment Error')
             }
-            e.preventDefault();
             try {
-                await this.post.createComment(postId, textarea.value.trim());
+                await Post.createComment(postId, textarea.value.trim());
                 textarea.value = '';
                 this.loadComments(postId, commentsList);
             } catch (error) {
@@ -649,7 +650,7 @@ export class Modals {
         }
 
         try {
-            const comments = await this.post.getPostComments(postId, start, end);
+            const comments = await Post.getPostComments(postId, start, end);
 
             comments.forEach(comment => {
                 const commentDiv = document.createElement('div');
@@ -695,7 +696,7 @@ export class Modals {
     addCommentEventListeners(elements) {
         const throttleReaction = this.throttle(async (element) => {
             try {
-                const r = await this.post.reactToComment(element.dataset.commentId, element.dataset.action);
+                const r = await Post.reactToComment(element.dataset.commentId, element.dataset.action);
                 const comment = element.closest('.modal-comment');
                 const likeSpan = comment.querySelector('.upvote .count');
                 const dislikeSpan = comment.querySelector('.downvote .count');
@@ -748,7 +749,7 @@ export class Modals {
                 switch (element.dataset.action) {
                     case 'like':
                         try {
-                            const r = await this.post.reactToPost(element.dataset.postId, 'like')
+                            const r = await Post.reactToPost(element.dataset.postId, 'like')
                             const postCard = element.closest('.post-card');
                             const likeSpan = postCard.querySelector('.upvote .count');
                             const dislikeSpan = postCard.querySelector('.downvote .count');
@@ -762,7 +763,7 @@ export class Modals {
                         break;
                     case 'dislike':
                         try {
-                            const r = await this.post.reactToPost(element.dataset.postId, 'dislike')
+                            const r = await Post.reactToPost(element.dataset.postId, 'dislike')
                             const postCard = element.closest('.post-card');
                             const likeSpan = postCard.querySelector('.upvote .count');
                             const dislikeSpan = postCard.querySelector('.downvote .count');
