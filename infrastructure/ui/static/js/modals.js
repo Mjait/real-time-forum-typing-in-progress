@@ -101,7 +101,16 @@ export class Modals {
         messageForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const content = textarea.value.trim();
-            if (!content) return;
+            if (!content || content.trim().length < 1) {
+                this.showNotification('Message cannot be empty.', 'Validation Error');
+                return;
+            }
+
+            if (content.length > 256) {
+                this.showNotification('Message cannot exceed 256 characters.', 'Validation Error');
+                return;
+            }
+
 
             try {
                 const newMessage = {
@@ -316,14 +325,29 @@ export class Modals {
 
         cancelBtn.addEventListener('click', () => overlay.remove());
         form.addEventListener('submit', async (e) => {
-            e.preventDefault()
+            e.preventDefault();
+
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!email) {
+                this.showNotification('Email cannot be empty.', 'Login Error');
+                return;
+            }
+
+            if (!password) {
+                this.showNotification('Password cannot be empty.', 'Login Error');
+                return;
+            }
+
             try {
-                await this.post.login(emailInput.value, passwordInput.value)
-                overlay.remove()
-            } catch (e) {
-                this.showNotification('Failed To Login', 'Login')
+                await this.post.login(email, password);
+                overlay.remove();
+            } catch (err) {
+                this.showNotification('Failed to login. Please check your credentials.', 'Login Error');
             }
         });
+
     }
 
     showNotification(message, title) {
@@ -465,22 +489,83 @@ export class Modals {
         cancelBtn.addEventListener('click', () => overlay.remove());
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            const nick = nickname.input.value.trim();
+            const fName = firstName.input.value.trim();
+            const lName = lastName.input.value.trim();
+            const userAge = age.input.value.trim();
+            const gender = genderSelect.value;
+            const userEmail = email.input.value.trim();
+            const userPassword = password.input.value.trim();
+
+            if (!nick) {
+                this.showNotification('Nickname cannot be empty.', 'Signup Error');
+                return;
+            }
+
+            if (!fName) {
+                this.showNotification('First Name cannot be empty.', 'Signup Error');
+                return;
+            }
+
+            if (!lName) {
+                this.showNotification('Last Name cannot be empty.', 'Signup Error');
+                return;
+            }
+
+            if (!userAge || parseInt(userAge) <= 0) {
+                this.showNotification('Please enter a valid age.', 'Signup Error');
+                return;
+            }
+
+            if (!gender) {
+                this.showNotification('Please select a gender.', 'Signup Error');
+                return;
+            }
+
+            if (!userEmail) {
+                this.showNotification('Email cannot be empty.', 'Signup Error');
+                return;
+            }
+
+            const emailPattern = /^[a-zA-Z0-9._]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            if (!emailPattern.test(userEmail)) {
+                this.showNotification('Please enter a valid email address.', 'Signup Error');
+                return;
+            }
+
+            if (!userPassword) {
+                this.showNotification('Password cannot be empty.', 'Signup Error');
+                return;
+            }
+
+            if (userPassword.length < 6) {
+                this.showNotification('Password must be at least 6 characters long.', 'Signup Error');
+                return;
+            }
+
+            if (userAge.Password.length > 64) {
+                this.showNotification('Password must be at max 64 characters long.', 'Signup Error');
+                return;
+            }
+
             try {
                 await this.post.signup({
-                    nickName: nickname.input.value,
-                    firstName: firstName.input.value,
-                    lastName: lastName.input.value,
-                    age: age.input.value,
-                    gender: genderSelect.value,
-                    email: email.input.value,
-                    password: password.input.value
+                    nickName: nick,
+                    firstName: fName,
+                    lastName: lName,
+                    age: userAge,
+                    gender,
+                    email: userEmail,
+                    password: userPassword
                 });
-                this.showLoginModal()
+                this.showLoginModal();
                 overlay.remove();
-            } catch (e) {
+            } catch (err) {
                 this.showNotification('Failed to create account', 'Signup Error');
             }
         });
+
     }
 
     showCommentsModal(postId) {
@@ -530,6 +615,10 @@ export class Modals {
         this.loadComments(postId, commentsList);
 
         commentForm.addEventListener('submit', async (e) => {
+            const commentContent = textarea.value.trim()
+            if (!commentContent || commentContent <= 12) {
+                this.showNotification('Comment should have at least 12 chracters', 'Comment Error')
+            }
             e.preventDefault();
             try {
                 await this.post.createComment(postId, textarea.value.trim());

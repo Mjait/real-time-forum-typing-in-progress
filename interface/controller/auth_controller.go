@@ -42,7 +42,6 @@ func (c *AuthController) HandleSignup(w http.ResponseWriter, r *http.Request) {
 
 	var req signupRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		log.Print(err)
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}

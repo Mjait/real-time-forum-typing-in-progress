@@ -134,8 +134,8 @@ class ForumApp {
             this.modals.showNotification('Please select at least one category')
             return false
         }
-        if (!content) {
-            this.modals.showNotification('Post cannot be empty')
+        if (!content || content.length <= 24) {
+            this.modals.showNotification('Post should contain at least 24 character')
             return false
         }
         return true
