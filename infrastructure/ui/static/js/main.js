@@ -1,10 +1,25 @@
 import { Post } from './api_calls.js'
 import { Modals } from './modals.js'
-
+import { WS_EVENTS, socket } from "./socket.js";
 class ForumApp {
     constructor() {
-        this.post = new Post()
-        this.modals = new Modals(this.post)
+        console.log(socket);
+        // Post = new Post() // api_ calls
+        this.modals = new Modals();
+
+        socket.on(WS_EVENTS.friendConnected, () => {
+            this.modals.displayFriend(data);
+        })
+
+        socket.on(WS_EVENTS.friendDisconnected, () => {
+            this.modals.removeFriend(data.userId)
+        })
+
+        socket.on(WS_EVENTS.friendMessage, (data) => {
+            this.modals.showMessage(data, data.from_userId);
+        })
+
+        // Post.connectToSocket(this.modals);
         this.pagination = { start: 1, end: 20, pageSize: 20 }
         this.state = { isFiltered: false, isAuthenticated: false }
         this.initializeElements()
@@ -39,7 +54,7 @@ class ForumApp {
         if (!this.state.isAuthenticated) {
             this.modals.showLoginModal()
         } else {
-            this.post.logout()
+            Post.logout()
             window.location.reload();
         }
     }
@@ -49,7 +64,7 @@ class ForumApp {
         await this.updateAuthButton()
         this.throttledLoadMore()
         try {
-            const onlineFrineds = await this.post.fetchFriends()
+            const onlineFrineds = await Post.fetchFriends(this.modals)
             onlineFrineds.forEach((friend) => {
                 this.modals.displayFriend(friend)
             })
@@ -61,7 +76,7 @@ class ForumApp {
 
     async updateAuthButton() {
         try {
-            const authStatus = await this.post.checkAuthStatus();
+            const authStatus = await Post.checkAuthStatus();
             this.elements.authButton.textContent = authStatus.authenticated ? 'Logout' : 'Login';
             this.state.isAuthenticated = authStatus.authenticated;
         } catch (error) {
@@ -93,7 +108,7 @@ class ForumApp {
         if (categoriesFilter.length == 0 && postsFilter.length == 0) { return }
 
         try {
-            const result = await this.post.getPostsByFilter(categoriesFilter, postsFilter)
+            const result = await Post.getPostsByFilter(categoriesFilter, postsFilter)
             if (!result || result.length === 0) {
                 this.modals.showNotification('No Posts Available', 'No Posts')
                 return
@@ -116,7 +131,7 @@ class ForumApp {
         if (!this.validatePostInput(categories, postContent)) return
 
         try {
-            const result = await this.post.createPost(postContent, categories)
+            const result = await Post.createPost(postContent, categories)
             this.modals.addPostToFeed(result, true)
             this.modals.showNotification('Post created successfully', 'Success')
             e.target.reset()
@@ -154,7 +169,7 @@ class ForumApp {
 
     throttledLoadMore = this.throttle(async () => {
         try {
-            const posts = await this.post.getPosts(this.pagination.start, this.pagination.end)
+            const posts = await Post.getPosts(this.pagination.start, this.pagination.end)
             posts.forEach(p => this.modals.addPostToFeed(p))
             this.updatePagination()
         } catch (error) {

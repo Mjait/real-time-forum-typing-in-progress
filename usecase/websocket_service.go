@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"encoding/json"
+	"fmt"
 	"forum/domain/entity"
 	"log"
 	"sync"
@@ -48,6 +49,8 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 			log.Printf("Error reading from %s: %v", id, err)
 			break
 		}
+
+		fmt.Println(string(data))
 
 		var msg entity.Messages
 

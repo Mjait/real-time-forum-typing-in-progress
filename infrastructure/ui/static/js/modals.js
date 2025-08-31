@@ -1,6 +1,9 @@
+import { Post } from "./api_calls.js"
+import { socket, WS_EVENTS } from "./socket.js"
+
 export class Modals {
-    constructor(post) {
-        this.post = post
+    constructor() {
+        
     }
 
     removeFriend(friendId) {
@@ -42,7 +45,7 @@ export class Modals {
 
         friendItem.addEventListener('click', async () => {
             try {
-                const conversation = await this.post.fetchConversation()
+                const conversation = await Post.fetchConversation()
 
                 this.showConversationModal(friend.userId, friend.username, conversation)
             } catch (e) {
@@ -106,14 +109,16 @@ export class Modals {
             try {
                 const newMessage = {
                     content: content,
-                    from_userId: "my id",
-                    to_userId: friendId,
+                    from_userId: friendId,
+                    to_userId: "17c54a6d-ba4d-46ad-859c-b5c580c3db72",
                     send_at: new Date().toISOString(),
-                    type: "friend_message",
+                    // type: "friend_message",
                     Delivred: false
                 };
 
-                window.Socket.send(JSON.stringify(newMessage))
+                socket.emit(WS_EVENTS.friendMessage, newMessage);
+
+                // window.Socket.send(newMessage))
                 const messageElement = this.showMessage(newMessage, friendId);
                 const messagesList = document.querySelector('.modal-messages-list');
                 messagesList.appendChild(messageElement);
@@ -124,6 +129,8 @@ export class Modals {
                 this.showNotification(error.message, 'Message Failed');
             }
         });
+
+
     }
 
     loadConversation(friendId, messagesList, conversation) {
@@ -138,8 +145,15 @@ export class Modals {
     }
 
     showMessage(message, friendId) {
+        // console.log(">>>>>>>>>>>>>>>>>>>>> ", message)
+        // console.log("#############################################")
+        // console.log(friendId)
+        // debugger;
         const fId = document.querySelector('.conversation-modal')
-        if (fId.dataset.userId != friendId) { return }
+        // if (fId.dataset.userId != friendId) { 
+            
+        //     return
+        //  }
 
         const messageItem = document.createElement('div');
         messageItem.className = `message-item ${message.from_userId === friendId ? 'received' : 'sent'}`;
@@ -154,7 +168,7 @@ export class Modals {
 
         messageContent.appendChild(messageTime);
         messageItem.appendChild(messageContent);
-
+        fId.querySelector(".modal-messages-list").appendChild(messageItem);
         return messageItem;
     }
 
@@ -318,7 +332,7 @@ export class Modals {
         form.addEventListener('submit', async (e) => {
             e.preventDefault()
             try {
-                await this.post.login(emailInput.value, passwordInput.value)
+                await Post.login(emailInput.value, passwordInput.value)
                 overlay.remove()
             } catch (e) {
                 this.showNotification('Failed To Login', 'Login')
@@ -466,7 +480,7 @@ export class Modals {
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
-                await this.post.signup({
+                await Post.signup({
                     nickName: nickname.input.value,
                     firstName: firstName.input.value,
                     lastName: lastName.input.value,
@@ -532,7 +546,7 @@ export class Modals {
         commentForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
-                await this.post.createComment(postId, textarea.value.trim());
+                await Post.createComment(postId, textarea.value.trim());
                 textarea.value = '';
                 this.loadComments(postId, commentsList);
             } catch (error) {
@@ -547,7 +561,7 @@ export class Modals {
         }
 
         try {
-            const comments = await this.post.getPostComments(postId, start, end);
+            const comments = await Post.getPostComments(postId, start, end);
 
             comments.forEach(comment => {
                 const commentDiv = document.createElement('div');
@@ -593,7 +607,7 @@ export class Modals {
     addCommentEventListeners(elements) {
         const throttleReaction = this.throttle(async (element) => {
             try {
-                const r = await this.post.reactToComment(element.dataset.commentId, element.dataset.action);
+                const r = await Post.reactToComment(element.dataset.commentId, element.dataset.action);
                 const comment = element.closest('.modal-comment');
                 const likeSpan = comment.querySelector('.upvote .count');
                 const dislikeSpan = comment.querySelector('.downvote .count');
@@ -646,7 +660,7 @@ export class Modals {
                 switch (element.dataset.action) {
                     case 'like':
                         try {
-                            const r = await this.post.reactToPost(element.dataset.postId, 'like')
+                            const r = await Post.reactToPost(element.dataset.postId, 'like')
                             const postCard = element.closest('.post-card');
                             const likeSpan = postCard.querySelector('.upvote .count');
                             const dislikeSpan = postCard.querySelector('.downvote .count');
@@ -660,7 +674,7 @@ export class Modals {
                         break;
                     case 'dislike':
                         try {
-                            const r = await this.post.reactToPost(element.dataset.postId, 'dislike')
+                            const r = await Post.reactToPost(element.dataset.postId, 'dislike')
                             const postCard = element.closest('.post-card');
                             const likeSpan = postCard.querySelector('.upvote .count');
                             const dislikeSpan = postCard.querySelector('.downvote .count');
