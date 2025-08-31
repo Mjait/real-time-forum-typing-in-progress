@@ -235,7 +235,7 @@ export class Post {
     }
 
     connectToSocket() {
-        const wsUrl = 'ws://localhost/ws'
+        const wsUrl = 'ws://localhost:8080/ws'
 
         const socket = new WebSocket(wsUrl)
         window.Socket = socket

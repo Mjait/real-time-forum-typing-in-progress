@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
@@ -187,13 +186,10 @@ func (pc *PostService) GetPosts() ([]*entity.PostWithDetails, error) {
 }
 
 func (pc *PostService) GetUserFromSessionToken(token string) (*entity.User, error) {
-
-	
 	session, err := pc.sessionRepo.GetByToken(token)
 	if err != nil || session == nil {
 		return nil, err
 	}
-	fmt.Println("###############################################")
 
 	user, err := pc.userRepo.GetByID(session.UserID)
 	if err != nil {

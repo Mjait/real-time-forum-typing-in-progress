@@ -24,8 +24,8 @@ var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool { return true },
 }
 
-func (ws *websocketcontroller) HandleWebSocket() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func (ws *websocketcontroller) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
+	//return func(w http.ResponseWriter, r *http.Request) {
 		// 1. Retrieve session token cookie BEFORE upgrading
 		cookie, err := r.Cookie("session_token")
 		if err != nil {
@@ -53,5 +53,5 @@ func (ws *websocketcontroller) HandleWebSocket() http.HandlerFunc {
 		// 4. Pass off to service to handle connection lifecycle
 		fmt.Println(user.ID)
 		go ws.WebSocketService.RegisterClient(user.ID, conn)
-	}
+	//}
 }

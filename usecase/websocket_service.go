@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"encoding/json"
+	"forum/domain/entity"
 	"log"
 	"sync"
 
@@ -20,12 +21,9 @@ type WebSocketService struct {
 	Pserv   *PostService
 }
 
-type Message struct {
-	Type    string `json:"type"`    // "private"
-	From    uuid.UUID `json:"from"`    // filled by server
-	To      uuid.UUID `json:"to"`      // target user
-	Message string `json:"message"` // actual content
-}
+
+
+
 
 func NewWebSocketService(Pserv  *PostService) *WebSocketService {
 	return &WebSocketService{
@@ -51,16 +49,17 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 			break
 		}
 
-		var msg Message
+		var msg entity.Messages
+
 		if err := json.Unmarshal(data, &msg); err != nil {
 			log.Printf("Invalid message from %s: %v", id, err)
 			continue
 		}
 
-		msg.From = id // enforce sender identity
+		msg.FromUser = id // enforce sender identity
 
-		if msg.Type == "private" {
-			s.SendPrivate(msg.To, msg)
+		if msg.Type == "friend_message" {
+			s.SendPrivate(msg.ToUser, msg)
 		} else {
 			log.Printf("Unknown message type from %s", id)
 		}
@@ -78,7 +77,7 @@ func (s *WebSocketService) UnregisterClient(id uuid.UUID) {
 	}
 }
 
-func (s *WebSocketService) SendPrivate(to uuid.UUID, msg Message) {
+func (s *WebSocketService) SendPrivate(to uuid.UUID, msg entity.Messages) {
 	s.Mutex.RLock()
 	defer s.Mutex.RUnlock()
 
