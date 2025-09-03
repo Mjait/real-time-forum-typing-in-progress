@@ -1,6 +1,9 @@
 import { Post } from "./api_calls.js"
 import { socket, WS_EVENTS } from "./socket.js"
 
+const start = 1
+const messagesPagination = 10
+
 export class Modals {
     constructor() {
 
@@ -19,22 +22,22 @@ export class Modals {
 
         const friendItem = document.createElement('div')
         friendItem.className = 'friend-item'
-        friendItem.dataset.userId = friend.userId
+        friendItem.dataset.userId = friend.user_id
 
         const friendAvatar = document.createElement('div')
         friendAvatar.className = 'friend-avatar'
-        friendAvatar.textContent = friend.username.substring(0, 2).toUpperCase()
+        friendAvatar.textContent = friend.nickname.substring(0, 2).toUpperCase()
 
         const friendInfo = document.createElement('div')
         friendInfo.className = 'friend-info'
 
         const friendName = document.createElement('span')
         friendName.className = 'friend-name'
-        friendName.textContent = friend.username
+        friendName.textContent = friend.nickname
 
         const friendStatus = document.createElement('span')
-        friendStatus.className = 'friend-status online'
-        friendStatus.textContent = 'Online'
+        friendStatus.className = `friend-status ${friend.is_connected}`
+        friendStatus.textContent = friend.is_connected ? 'Online' : 'Offline'
 
         const messageIndicator = document.createElement('div')
         messageIndicator.className = 'message-indicator'
@@ -45,16 +48,25 @@ export class Modals {
 
         friendItem.addEventListener('click', async () => {
             try {
-                const conversation = await Post.fetchConversation()
-                this.showConversationModal(friend.userId, friend.username, conversation)
+                const conversation = await Post.fetchConversation(friend.user_id, 1)
+                this.showConversationModal(friend.user_id, friend.nickname, conversation)
+                this.loadConversation(conversation)
             } catch (e) {
                 throw new Error(e)
             }
         });
     }
 
+    loadConversation(conversation) {
+        document.querySelector('.modal-messages-list').innerHTML = '';
 
-    showConversationModal(friendId, friendUsername, conversation) {
+        conversation.messages.forEach((message) => {
+            this.showMessage(message);
+        });
+    }
+
+
+    showConversationModal(friendId, friendUsername) {
         const friendContainer = document.querySelector(`[data-user-id="${friendId}"]`)
         friendContainer.querySelector('.message-indicator').style.display = 'none'
 
@@ -97,6 +109,8 @@ export class Modals {
         submitBtn.className = 'btn send-message';
         submitBtn.textContent = 'Send'
 
+        messagesList.addEventListener('scroll', this.throttledLoadMore(messagesList, friendId))
+
         messageForm.append(textarea, submitBtn);
         container.append(header, messagesList, messageForm);
         overlay.appendChild(container);
@@ -119,15 +133,13 @@ export class Modals {
             try {
                 const newMessage = {
                     content: content,
-                    from_userId: friendId,
-                    to_userId: "ad0bf965-949e-4093-978e-4ab49a9e4ddc",
+                    to_userId: friendId,
                     send_at: new Date().toISOString(),
-                    Delivred: false
                 };
 
                 socket.emit(WS_EVENTS.friendMessage, newMessage);
 
-                const messageElement = this.showMessage(newMessage);
+                const messageElement = this.showMessage(newMessage, true);
                 const messagesList = document.querySelector('.modal-messages-list');
                 messagesList.appendChild(messageElement);
                 messagesList.scrollTop = messagesList.scrollHeight;
@@ -138,24 +150,30 @@ export class Modals {
         });
     }
 
-    loadConversation(messagesList, conversation) {
-        console.log(messagesList, conversation);
-        // messagesList.innerHTML = '';
+    throttledLoadMore = throttle(async (element, friendId) => {
+        try {
+            const scrollTop = element.scrollTop;
 
-        conversation.messages.forEach((message) => {
-            this.showMessage(message);
-        });
-    }
+            if (scrollTop <= 100) {
+                await Post.fetchConversation(friendId, start)
+            }
+            start += messagesPagination
+        } catch (e) {
+            throw new Error(e)
+        }
 
-    showMessage(data) {
+    }, 200);
+
+
+    showMessage(data, isMyMessage = false, isFetched = false) {
         const conversationModal = document.querySelector('.conversation-modal');
         if (!conversationModal) {
             this.messageNotification(data.from_userId)
             return
         };
-
-        // This dectates if the incoming message should be shown in the current open conversation
-        // if (data.from_userId != conversationModal.dataset.userId) { return }
+        if (!isMyMessage) {
+            if (data.from_userId && data.from_userId != conversationModal.dataset.userId) { return }
+        }
 
         const friendId = conversationModal.dataset.userId;
 
@@ -173,7 +191,13 @@ export class Modals {
         messageContent.appendChild(messageTime);
         messageItem.appendChild(messageContent);
         const messagesList = document.querySelector(".modal-messages-list")
-        messagesList.appendChild(messageItem);
+
+        if (isFetched) {
+            messagesList.prepend(messageItem);
+        } else {
+            messagesList.append(messageItem);
+            // messagesList.scrollTop = messagesList.scrollHeight; TODO:
+        }
 
         messagesList.scrollTop = messagesList.scrollHeight;
 

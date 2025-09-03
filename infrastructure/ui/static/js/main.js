@@ -1,9 +1,9 @@
 import { Post } from './api_calls.js'
 import { Modals } from './modals.js'
 import { WS_EVENTS, socket } from "./socket.js";
+import { throttle } from './utils.js';
 class ForumApp {
     constructor() {
-        console.log(socket);
         this.modals = new Modals();
 
         socket.on(WS_EVENTS.friendConnected, () => {
@@ -15,11 +15,11 @@ class ForumApp {
         })
 
         socket.on(WS_EVENTS.friendMessage, (data) => {
-            this.modals.showMessage(data, data.from_userId);
+            this.modals.showMessage(data);
         })
 
         this.pagination = { start: 1, end: 20, pageSize: 20 }
-        this.state = { isFiltered: false, isAuthenticated: false }
+        this.state = { isFiltered: false, isAuthenticated: false, canFetchPosts: true, }
         this.initializeElements()
         this.bindEvents()
         this.loadInitialData()
@@ -63,11 +63,12 @@ class ForumApp {
         this.throttledLoadMore()
         try {
             const onlineFriends = await Post.fetchFriends(this.modals)
-            onlineFriends.forEach((friend) => {
+            console.log(onlineFriends.friends)
+            onlineFriends.friends.forEach((friend) => {
                 this.modals.displayFriend(friend)
             })
         } catch (e) {
-            this.modals.showNotification('Failed to load posts', 'Error')
+            this.modals.showNotification('Failed to load friends', 'Error')
         }
     }
 
@@ -80,11 +81,6 @@ class ForumApp {
             this.elements.authButton.textContent = 'Login';
             this.state.isAuthenticated = false;
         }
-    }
-
-    updatePagination() {
-        this.pagination.start = this.pagination.end + 1
-        this.pagination.end += this.pagination.pageSize
     }
 
     clearFilters() {
@@ -159,32 +155,29 @@ class ForumApp {
 
     handleScroll() {
         if (this.state.isFiltered) return
-        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+        if (!this.state.isAuthenticated) return
+        if ((window.innerHeight + window.scrollY >= document.body.offsetHeight - 300)) {
             this.throttledLoadMore()
         }
     }
 
-    throttledLoadMore = this.throttle(async () => {
+    updatePagination() {
+        this.pagination.start = this.pagination.end + 1
+        this.pagination.end += this.pagination.pageSize
+    }
+
+    throttledLoadMore = throttle(async () => {
         try {
-            const posts = await Post.getPosts(this.pagination.start, this.pagination.end)
-            posts.forEach(p => this.modals.addPostToFeed(p))
+            if (this.state.canFetchPosts) {
+                const posts = await Post.getPosts(this.pagination.start, this.pagination.end)
+                posts == null ? this.state.canFetchPosts = false : this.state.canFetchPosts = true
+                posts.forEach(p => this.modals.addPostToFeed(p))
+            }
             this.updatePagination()
         } catch (error) {
             console.error('Failed to load more posts:', error)
         }
     }, 300)
-
-    throttle(func, delay) {
-        let canCall = true
-        return (...args) => {
-            if (!canCall) return
-            canCall = false
-            func(...args)
-            setTimeout(() => {
-                canCall = true
-            }, delay);
-        }
-    }
 }
 
 document.addEventListener('DOMContentLoaded', () => new ForumApp())

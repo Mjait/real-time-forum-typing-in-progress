@@ -1,6 +1,7 @@
 import { Friend } from './friend.js'
+import { throttle } from './utils.js';
 export class Post {
-  
+
     static async createPost(content, categories) {
         try {
             const response = await fetch('/post/create', {
@@ -93,48 +94,9 @@ export class Post {
         }
     }
 
-    static async fetchConversation(friendId) {
-        const mockConversation = {
-            "messages": [
-                {
-                    "content": "Hey! How's your React project going?",
-                    "from_userId": "123e4567-e89b-12d3-a456-426614174000",
-                    "to_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
-                    "send_at": "2025-08-29T08:30:00Z",
-                    "type": "friend_message",
-                    "Delivred": true
-                },
-                {
-                    "content": "Pretty good! Just finished the authentication system. What about your game dev course?",
-                    "from_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
-                    "to_userId": "123e4567-e89b-12d3-a456-426614174000",
-                    "send_at": "2025-08-29T08:35:00Z",
-                    "type": "friend_message",
-                    "Delivred": true
-                },
-                {
-                    "content": "Amazing! Learning Unity physics. Want to collaborate on a small project?",
-                    "from_userId": "123e4567-e89b-12d3-a456-426614174000",
-                    "to_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
-                    "send_at": "2025-08-29T09:15:00Z",
-                    "type": "friend_message",
-                    "Delivred": true
-                },
-                {
-                    "content": "Absolutely! Let's discuss it over coffee tomorrow.",
-                    "from_userId": "987fcdeb-51a2-43d7-9f12-123456789abc",
-                    "to_userId": "123e4567-e89b-12d3-a456-426614174000",
-                    "send_at": "2025-08-29T09:20:00Z",
-                    "type": "friend_message",
-                    "Delivred": true
-                }
-            ]
-        }
-        if (true) {
-            return mockConversation
-        }
+    static async fetchConversation(friendId, start) {
         try {
-            const response = await fetch(`/conversations/?friendId=${friendId}`, {
+            const response = await fetch(`/conversations/?friendId=${friendId}&start=${start}`, {
                 method: 'GET',
                 headers: { 'content-type': 'application/json' },
             })
@@ -145,12 +107,25 @@ export class Post {
     }
 
     static async fetchFriends() {
+        return {
+            "friends": [
+                {
+                    "user_id": "01e7a0e8-a203-47c6-acd7-9ad540af1d4a",
+                    "nickname": "boudchar abdnour",
+                    "is_connected": false
+                },
+                {
+                    "user_id": "ea9e29cf-1955-4b8b-bdfa-f36eddb54c88",
+                    "nickname": "jait med",
+                    "is_connected": true
+                }
+            ]
+        }
         const f = new Friend()
         try {
             const friends = await f.getAllFriends()
-            return friends
+            return await friends.json();
         } catch (e) {
-            console.error('Error in fetchFriends:', e)
             if (e.message.includes("UNAUTHORIZED")) {
                 this.showLoginModal()
                 return
