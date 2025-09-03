@@ -94,7 +94,7 @@ export class Post {
         }
     }
 
-    static async fetchConversation(friendId, start) {
+    static async fetchMessages(friendId, start) {
         try {
             const response = await fetch(`/conversations/?friendId=${friendId}&start=${start}`, {
                 method: 'GET',
@@ -107,20 +107,6 @@ export class Post {
     }
 
     static async fetchFriends() {
-        return {
-            "friends": [
-                {
-                    "user_id": "01e7a0e8-a203-47c6-acd7-9ad540af1d4a",
-                    "nickname": "boudchar abdnour",
-                    "is_connected": false
-                },
-                {
-                    "user_id": "ea9e29cf-1955-4b8b-bdfa-f36eddb54c88",
-                    "nickname": "jait med",
-                    "is_connected": true
-                }
-            ]
-        }
         const f = new Friend()
         try {
             const friends = await f.getAllFriends()

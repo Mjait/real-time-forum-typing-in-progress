@@ -1,30 +1,20 @@
 package controller
 
 import (
+	"encoding/json"
 	"log"
 	"net/http"
-	"sync"
+	"strconv"
 
 	"forum/usecase"
 
 	"github.com/google/uuid"
-	"github.com/gorilla/websocket"
 )
 
 type MessageController struct {
 	messageService *usecase.Messageservice
 	postService    *usecase.PostService
 }
-
-var (
-	connID     = make(map[uuid.UUID]*websocket.Conn)
-	connIDLock = sync.RWMutex{}
-)
-
-// var upgrader = websocket.Upgrader{
-// 	ReadBufferSize:  1024,
-// 	WriteBufferSize: 1024,
-// }
 
 func NewMessageController(messageService *usecase.Messageservice, postService *usecase.PostService) *MessageController {
 	return &MessageController{
@@ -33,44 +23,26 @@ func NewMessageController(messageService *usecase.Messageservice, postService *u
 	}
 }
 
-func (mc *MessageController) HandelwebSocket(w http.ResponseWriter, r *http.Request) {
-	conn, err := upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		log.Println("WebSocket upgrade error:", err)
+func (mc *MessageController) GetConversationMessage(w http.ResponseWriter, r *http.Request) {
+	token, err := r.Cookie("session_token")
+	if err == http.ErrNoCookie {
+		return
+	} else if err != nil {
 		return
 	}
 
-	// Retrieve session token from cookie
-	cookie, err := r.Cookie("session_token")
+	friendId, _ := uuid.Parse(r.URL.Query().Get("friendId"))
+	start, _ := strconv.Atoi(r.URL.Query().Get("start"))
+
+	User, err := mc.postService.GetUserFromSessionToken(token.Value)
 	if err != nil {
-		http.Error(w, "Invalid session cookie", http.StatusBadRequest)
-		conn.Close()
+		log.Println("ERROR : GetUserFromSessionToken")
 		return
 	}
-
-	// Get user associated with session token
-	user, err := mc.postService.GetUserFromSessionToken(cookie.Value)
+	Messages, err := mc.messageService.GetMessagebyFriendID(User.ID, friendId, start)
 	if err != nil {
-		http.Error(w, "Error getting user", http.StatusBadRequest)
-		conn.Close()
+		log.Println("ERROR : GetMessagebyFrindID")
 		return
 	}
-
-	// Store connection
-	connIDLock.Lock()
-	connID[user.ID] = conn
-	connIDLock.Unlock()
-
-	// for {
-	// 	messageType, p, err := conn.ReadMessage()
-	// 	if err != nil {
-	// 		log.Println(err)
-	// 		return
-	// 	}
-	// 	if err := conn.WriteMessage(messageType, p); err != nil {
-	// 		log.Println(err)
-	// 		return
-	// 	}
-	// 	log.Println("this conn ", conn.NetConn().RemoteAddr(), "send this message ", string(p), "with type ", messageType)
-	// }
+	json.NewEncoder(w).Encode(Messages)
 }

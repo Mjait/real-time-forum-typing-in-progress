@@ -57,10 +57,11 @@ func (cs *CommentRateLimiter) CanUserComment(userID uuid.UUID) bool {
 	}
 	elapsed := time.Since(lastComment)
 
-	if elapsed > time.Second*30 {
-		return true
-	}
-	return false
+	return elapsed > time.Second*5
+}
+
+func (cs *CommentService) GetCommentWithDetails(commentID *uuid.UUID) (*entity.CommentWithDetails, error) {
+	return cs.commentRepo.GetWithDetails(*commentID)
 }
 
 func (cs *CommentService) CreateComment(postID *uuid.UUID, token, content string) (*entity.Comment, error) {

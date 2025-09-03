@@ -1,28 +1,29 @@
 package usecase
 
 import (
+	"forum/domain/entity"
 	"forum/domain/repository"
 
 	"github.com/google/uuid"
 )
 
-type Messageservice struct{
-	userRepo repository.UserRepository
+type Messageservice struct {
+	userRepo    repository.UserRepository
 	messageRepo repository.MessageRepository
 }
 
-func NewMessageservice(userRrpo repository.UserRepository, messageRepo repository.MessageRepository) *Messageservice{
+func NewMessageservice(userRrpo repository.UserRepository, messageRepo repository.MessageRepository) *Messageservice {
 	return &Messageservice{
-		userRepo: userRrpo,
+		userRepo:    userRrpo,
 		messageRepo: messageRepo,
 	}
 }
 
-func (M *Messageservice) SendMessage(FromUser uuid.UUID, message string , ToUser uuid.UUID){
-	
-	// check if thers a conversattion between this to User
-	// now we ignore this focusing on istablish mesaages between users first
-
+func (m *Messageservice) GetMessagebyFriendID(Myid uuid.UUID, FrindID uuid.UUID, ofsset int) ([]entity.Messages, error) {
+	ConvId := m.messageRepo.GenerateConversationID(Myid, FrindID)
+	Messages, err := m.messageRepo.GetByConversationID(ConvId, ofsset)
+	if err != nil {
+		return nil, err
+	}
+	return Messages, nil
 }
-
-

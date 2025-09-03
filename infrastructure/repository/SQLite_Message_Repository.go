@@ -2,6 +2,8 @@ package infra_repository
 
 import (
 	"database/sql"
+	"fmt"
+	"sort"
 	"time"
 
 	"forum/domain/entity"
@@ -21,14 +23,86 @@ func NewSQLiteMessageRepository(db *sql.DB) repository.MessageRepository {
 func (M *SQLiteMessageRepository) Creatmessage(message entity.Messages) error {
 	message.ID = uuid.New()
 	message.SendAt = time.Now()
-	query := `INSERT INTO messages (id, from_user_id, to_user_id, content, send_at, delivred)
-          VALUES (?, ?, ?, ?, ?, ?)`
-	_, err := M.db.Exec(query, message.ID, message.FromUser, message.ToUser, message.Content, message.SendAt, message.Delivred)
+	query := `INSERT INTO messages (id, conversation_id, content, from_userId, to_userId, send_at, delivred)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`
+	_, err := M.db.Exec(query, message.ID, message.ConversationID, message.Content, message.FromUser, message.ToUser, message.SendAt, message.Delivred)
 
 	return err
 }
 
+func (M *SQLiteMessageRepository) GetByConversationID(id uuid.UUID, offset int) ([]entity.Messages, error) {
+	query := `
+		SELECT id, conversation_id, content, from_userId, to_userId, send_at, delivred
+		FROM messages
+		WHERE conversation_id = ?
+		ORDER BY send_at DESC
+		LIMIT 10 OFFSET ?
+	`
 
-// func (M *SQLiteMessageRepository) GetByID(id uuid.UUID) entity.Messages {
+	rows, err := M.db.Query(query, id, offset)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query messages: %w", err)
+	}
+	defer rows.Close()
 
-// }
+	var messages []entity.Messages
+
+	for rows.Next() {
+		var msg entity.Messages
+		var idStr, convIDStr, fromUserStr, toUserStr string
+
+		err := rows.Scan(
+			&idStr,
+			&convIDStr,
+			&msg.Content,
+			&fromUserStr,
+			&toUserStr,
+			&msg.SendAt,
+			&msg.Delivred,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan row: %w", err)
+		}
+
+		msg.ID, _ = uuid.Parse(idStr)
+		msg.ConversationID, _ = uuid.Parse(convIDStr)
+		msg.FromUser, _ = uuid.Parse(fromUserStr)
+		msg.ToUser, _ = uuid.Parse(toUserStr)
+
+		messages = append(messages, msg)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("row iteration error: %w", err)
+	}
+
+	return messages, nil
+}
+
+func (M *SQLiteMessageRepository) MarkAsDelivered(conversationID uuid.UUID) error {
+	query := `
+		UPDATE messages
+		SET delivred = true
+		WHERE conversation_id = ? AND delivred = false
+	`
+	result, err := M.db.Exec(query, conversationID)
+	if err != nil {
+		return fmt.Errorf("failed to update messages as delivered: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to retrieve affected rows: %w", err)
+	}
+
+	fmt.Printf("Marked %d messages as delivered.\n", rowsAffected)
+	return nil
+}
+
+func (M *SQLiteMessageRepository) GenerateConversationID(userID1, userID2 uuid.UUID) uuid.UUID {
+	ids := []string{userID1.String(), userID2.String()}
+	sort.Strings(ids)
+	name := ids[0] + "-" + ids[1]
+	namespace := uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+	return uuid.NewSHA1(namespace, []byte(name))
+}

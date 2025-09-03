@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 
@@ -25,33 +24,23 @@ var upgrader = websocket.Upgrader{
 }
 
 func (ws *websocketcontroller) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
-	//return func(w http.ResponseWriter, r *http.Request) {
-		// 1. Retrieve session token cookie BEFORE upgrading
-		cookie, err := r.Cookie("session_token")
-		if err != nil {
-			http.Error(w, "Invalid session cookie", http.StatusBadRequest)
-			return
-		}
-		fmt.Println("Session token:", cookie.Value)
+	cookie, err := r.Cookie("session_token")
+	if err != nil {
+		http.Error(w, "Invalid session cookie", http.StatusBadRequest)
+		return
+	}
 
-		// 2. Validate session token and get user
-		user, err := ws.WebSocketService.Pserv.GetUserFromSessionToken(cookie.Value)
-		if err != nil {
-			http.Error(w, "Error getting user", http.StatusBadRequest)
-			return
-		}
-		fmt.Println("User:", user)
+	user, err := ws.WebSocketService.Pserv.GetUserFromSessionToken(cookie.Value)
+	if err != nil {
+		http.Error(w, "Error getting user", http.StatusBadRequest)
+		return
+	}
 
-		// 3. Upgrade connection
-		conn, err := upgrader.Upgrade(w, r, nil)
-		if err != nil {
-			log.Println("WebSocket upgrade error:", err)
-			return
-		}
-		//defer conn.Close()
+	conn, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		log.Println("WebSocket upgrade error:", err)
+		return
+	}
 
-		// 4. Pass off to service to handle connection lifecycle
-		fmt.Println(user.ID)
-		go ws.WebSocketService.RegisterClient(user.ID, conn)
-	//}
+	go ws.WebSocketService.RegisterClient(user.ID, conn)
 }
