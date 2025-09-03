@@ -120,7 +120,7 @@ export class Modals {
                 const newMessage = {
                     content: content,
                     from_userId: friendId,
-                    to_userId: "ad0bf965-949e-4093-978e-4ab49a9e4ddc",
+                    to_userId: "01e7a0e8-a203-47c6-acd7-9ad540af1d4a",
                     send_at: new Date().toISOString(),
                     Delivred: false
                 };
