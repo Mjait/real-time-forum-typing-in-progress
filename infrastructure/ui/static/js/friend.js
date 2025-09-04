@@ -25,7 +25,7 @@ export class Friend {
             }
         ];
         try {
-            const response = await fetch('/', {
+            const response = await fetch('/friends', {
                 method: 'GET',
                 headers: { 'content-type': 'application/json' },
             })

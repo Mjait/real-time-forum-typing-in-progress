@@ -25,5 +25,6 @@ func (M *Messageservice) GetMessagebyFrindID(Myid uuid.UUID, FrindID uuid.UUID, 
 	if err != nil {
 		return nil, err
 	}
+	M.messageRepo.MarkAsDelivered(ConvId)
 	return Messages,nil
 }

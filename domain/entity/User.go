@@ -17,3 +17,9 @@ type User struct {
 	PasswordHash string    `json:"-" db:"password_hash"`
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`
 }
+
+type Connecte struct {
+	Id        uuid.UUID `json:"id"`
+	NickName  string `json:"nickName"`
+	Connected bool `json:"Connected"`
+}
