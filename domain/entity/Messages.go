@@ -14,7 +14,7 @@ type Messages struct {
 	FromUser       uuid.UUID `json:"from_userId" db:"from_userId"`
 	ToUser         uuid.UUID `json:"to_userId" db:"to_userId"`
 	SendAt         time.Time `json:"send_at" db:"send_at"`
-	Delivred       bool      `json:"Delivred" db:"Delivred"`
+	Delivred       bool      `json:"delivred" db:"Delivred"`
 }
 
 type FriendConnectionMsg struct {

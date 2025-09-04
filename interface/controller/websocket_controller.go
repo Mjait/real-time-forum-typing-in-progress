@@ -42,5 +42,7 @@ func (ws *websocketcontroller) HandleWebSocket(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	log.Print("HELLLLOOOOO")
+
 	go ws.WebSocketService.RegisterClient(user.ID, conn)
 }

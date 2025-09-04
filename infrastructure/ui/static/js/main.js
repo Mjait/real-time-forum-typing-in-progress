@@ -62,12 +62,12 @@ class ForumApp {
         await this.updateAuthButton()
         this.throttledLoadMore()
         try {
-            const onlineFriends = await Post.fetchFriends(this.modals)
-            console.log(onlineFriends.friends)
-            onlineFriends.friends.forEach((friend) => {
+            const onlineFriends = await Post.fetchFriends()
+            onlineFriends.forEach((friend) => {
                 this.modals.displayFriend(friend)
             })
         } catch (e) {
+            console.warn(e)
             this.modals.showNotification('Failed to load friends', 'Error')
         }
     }

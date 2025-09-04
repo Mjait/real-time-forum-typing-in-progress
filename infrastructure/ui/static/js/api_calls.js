@@ -110,7 +110,7 @@ export class Post {
         const f = new Friend()
         try {
             const friends = await f.getAllFriends()
-            return await friends.json();
+            return friends;
         } catch (e) {
             if (e.message.includes("UNAUTHORIZED")) {
                 this.showLoginModal()

@@ -11,4 +11,5 @@ type UserRepository interface {
 	GetByID(userID uuid.UUID) (*entity.User, error)
 	GetByEmail(email string) (*entity.User, error)
 	GetByUserName(userName string) (*entity.User, error)
+	GetAllConnectes(Myid uuid.UUID) ([]*entity.Connect, error)
 }

@@ -1,5 +1,5 @@
-const wsUrl = 'ws://localhost:8080/ws'
-
+const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+const wsUrl = isLocalhost ? 'ws://localhost:8080/ws' : 'ws://10.1.1.1:8080/ws'
 export const WS_EVENTS = {
     friendConnected: "friend_connected",
     friendDisconnected: "friend_disconnected",

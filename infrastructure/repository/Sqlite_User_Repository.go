@@ -10,6 +10,12 @@ import (
 	"github.com/google/uuid"
 )
 
+// type connecte struct {
+// 	Id        uuid.UUID
+// 	NickName  string
+// 	connected bool
+// }
+
 type SQLiteUserRepository struct {
 	db *sql.DB
 }
@@ -114,4 +120,47 @@ func (r *SQLiteUserRepository) CheckUserNameExists(userName string) (bool, error
 	}
 
 	return count > 0, nil
+}
+
+func (r *SQLiteUserRepository) GetAllConnectes(Myid uuid.UUID) ([]*entity.Connect, error) {
+	query := `SELECT id, nickName FROM user`
+
+	rows, err := r.db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var connectes []*entity.Connect
+
+	for rows.Next() {
+		var idStr string
+		var nickName string
+
+		err := rows.Scan(&idStr, &nickName)
+		if err != nil {
+			return nil, err
+		}
+
+		id, err := uuid.Parse(idStr)
+		if err != nil {
+			return nil, err
+		}
+
+		c := &entity.Connect{
+			Id:        id,
+			NickName:  nickName,
+			Connected: false,
+		}
+		if id != Myid {
+			connectes = append(connectes, c)
+		}
+
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return connectes, nil
 }
