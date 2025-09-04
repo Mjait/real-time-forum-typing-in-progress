@@ -20,5 +20,5 @@ type Messages struct {
 type FriendConnectionMsg struct {
 	Type     string    `json:"type"` // 'friend_connected' or 'friend_disconnected'
 	UserID   uuid.UUID `json:"userId"`
-	Username string    `json:"username"`
+	NickName  string `json:"nickName"`
 }
