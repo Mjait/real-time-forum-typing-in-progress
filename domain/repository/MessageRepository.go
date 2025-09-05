@@ -11,4 +11,5 @@ type MessageRepository interface {
 	GetByConversationID(id uuid.UUID, offset int) ([]entity.Messages, error)
 	MarkAsDelivered(conversationID uuid.UUID) error
 	GenerateConversationID(userID1, userID2 uuid.UUID) uuid.UUID
+	GetLatestMessageByConversationID(id uuid.UUID) (*entity.Messages, error) 
 }

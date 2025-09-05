@@ -22,4 +22,6 @@ type Connecte struct {
 	Id        uuid.UUID `json:"id"`
 	NickName  string `json:"nickName"`
 	Connected bool `json:"Connected"`
+	LastMessage time.Time `json:"lastMessage"`
+	NewMessage bool `json:"newMessage"`
 }

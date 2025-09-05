@@ -2,6 +2,7 @@ package infra_repository
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -97,6 +98,53 @@ func (M *SQLiteMessageRepository) MarkAsDelivered(conversationID uuid.UUID) erro
 
 	fmt.Printf("Marked %d messages as delivered.\n", rowsAffected)
 	return nil
+}
+
+func (M *SQLiteMessageRepository) GetLatestMessageByConversationID(id uuid.UUID) (*entity.Messages, error) {
+	query := `
+		SELECT id, conversation_id, content, from_userId, to_userId, send_at, delivred
+		FROM messages
+		WHERE conversation_id = ?
+		ORDER BY send_at DESC
+		LIMIT 1
+	`
+
+	row := M.db.QueryRow(query, id)
+
+	var msg entity.Messages
+	var idStr, convIDStr, fromUserStr, toUserStr string
+
+	err := row.Scan(
+		&idStr,
+		&convIDStr,
+		&msg.Content,
+		&fromUserStr,
+		&toUserStr,
+		&msg.SendAt,
+		&msg.Delivred,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // No message found
+		}
+		return nil, fmt.Errorf("failed to scan latest message: %w", err)
+	}
+
+	// Parse UUIDs
+	if msg.ID, err = uuid.Parse(idStr); err != nil {
+		return nil, fmt.Errorf("invalid message ID: %w", err)
+	}
+	if msg.ConversationID, err = uuid.Parse(convIDStr); err != nil {
+		return nil, fmt.Errorf("invalid conversation ID: %w", err)
+	}
+	if msg.FromUser, err = uuid.Parse(fromUserStr); err != nil {
+		return nil, fmt.Errorf("invalid from_user ID: %w", err)
+	}
+	if msg.ToUser, err = uuid.Parse(toUserStr); err != nil {
+		return nil, fmt.Errorf("invalid to_user ID: %w", err)
+	}
+
+	return &msg, nil
 }
 
 func (M *SQLiteMessageRepository) GenerateConversationID(userID1, userID2 uuid.UUID) uuid.UUID {
