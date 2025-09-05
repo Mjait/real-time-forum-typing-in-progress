@@ -6,12 +6,12 @@ class ForumApp {
     constructor() {
         this.modals = new Modals();
 
-        socket.on(WS_EVENTS.friendConnected, () => {
-            this.modals.displayFriend(data);
+        socket.on(WS_EVENTS.friendConnected, (data) => {
+            this.modals.updateFriendStatus(data, true);
         })
 
-        socket.on(WS_EVENTS.friendDisconnected, () => {
-            this.modals.removeFriend(data.userId)
+        socket.on(WS_EVENTS.friendDisconnected, (data) => {
+            this.modals.updateFriendStatus(data, false);
         })
 
         socket.on(WS_EVENTS.friendMessage, (data) => {

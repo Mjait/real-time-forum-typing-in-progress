@@ -2,7 +2,6 @@ import { Post } from "./api_calls.js"
 import { socket, WS_EVENTS } from "./socket.js"
 import { throttle } from "./utils.js"
 
-let start = 1
 let startMessages = 0
 const messagesPagination = 10
 
@@ -32,13 +31,21 @@ export class Modals {
         } else {
             messagesList.appendChild(messageItem);
         }
-
+        messagesList.scrollTop = messagesList.scrollHeight
         return messageItem;
     }
 
-    removeFriend(friendId) {
-        const friendContainer = document.querySelector(`[data-userId="${friendId}"]`)
-        friendContainer?.remove()
+    updateFriendStatus(friend, isConnected) {
+        const existingFriend = document.querySelector(`[data-user-id="${friend.userId}"]`)
+        if (existingFriend) {
+            const statusElement = existingFriend.querySelector('.friend-status');
+            statusElement.textContent = isConnected ? 'Online' : 'Offline';
+            statusElement.style.color = isConnected ? '#46A758' : '#999';
+            return true;
+        } else {
+            this.displayFriend(friend)
+        }
+        return false;
     }
 
     displayFriend(friend) {
@@ -56,11 +63,15 @@ export class Modals {
             <div class="message-indicator"></div>
         `
 
+        const stat = friendItem.querySelector('.friend-status')
+        stat.textContent == 'Online' ? stat.style.color = '#46A758' : stat.textContent
+
         friendsContainer.appendChild(friendItem)
 
         friendItem.addEventListener('click', async () => {
             startMessages = 0
             this.state.canFetchMessages = true
+            friendItem.querySelector('.message-indicator').style.display = 'none'
             try {
                 const conversation = await Post.fetchMessages(friend.id, startMessages)
                 this.showConversationModal(friend.id, friend.nickname)
@@ -168,24 +179,20 @@ export class Modals {
         }
     }, 500)
 
-    showMessage(message, isMyMessage = false) {
+    showMessage(message) {
         const conversationModal = document.querySelector('.conversation-modal')
-        if (!conversationModal) {
+        if (!conversationModal || message.from_userId != conversationModal.dataset.userId) {
             this.messageNotification(message.from_userId)
-            return
-        }
-
-        if (!isMyMessage && message.from_userId && message.from_userId != conversationModal.dataset.userId) {
             return
         }
 
         const friendId = conversationModal.dataset.userId
         const isReceived = message.from_userId === friendId
-        return this.createMessageElement(message, isReceived)
+        this.createMessageElement(message, isReceived)
     }
 
     messageNotification(userId) {
-        const friendContainer = document.querySelector(`[data-userId="${userId}"]`)
+        const friendContainer = document.querySelector(`[data-user-id="${userId}"]`)
         if (friendContainer) {
             friendContainer.querySelector('.message-indicator').style.display = 'block'
         }
