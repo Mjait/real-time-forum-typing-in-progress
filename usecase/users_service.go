@@ -31,7 +31,7 @@ func (Us *UserService) GetFriends(Myid uuid.UUID) ([]*entity.Connecte, error) {
 		if err == nil {
 			if LastMessage != nil {
 				Client.LastMessage = LastMessage.SendAt
-				Client.NewMessage = !LastMessage.Delivred
+				Client.NewMessage = !LastMessage.Delivred && LastMessage.FromUser != Myid
 			}
 		}
 		if _, ok := Us.Connected.Clients[Client.Id]; ok {
