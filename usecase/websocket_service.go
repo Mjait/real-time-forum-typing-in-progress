@@ -52,8 +52,7 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 	defer s.UnregisterClient(id)
 
 	// Start listening to client messages
-	_ , ok := s.Clients[id];
-	for ok {
+	for {
 		_, data, err := s.Clients[id].Conn.ReadMessage()
 		if err != nil {
 			log.Printf("Error reading from %s: %v", id, err)
