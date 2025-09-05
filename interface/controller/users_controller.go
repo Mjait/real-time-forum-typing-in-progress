@@ -27,7 +27,6 @@ func (Uc *UersController) FriendsHandller(w http.ResponseWriter, r *http.Request
 		return
 	}
 	fmt.Println("Session token:", cookie.Value)
-	fmt.Println("this is a new test ")
 	user, err := Uc.postService.GetUserFromSessionToken(cookie.Value)
 	if err != nil {
 		http.Error(w, "Error getting user", http.StatusBadRequest)

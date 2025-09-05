@@ -3,35 +3,36 @@ package usecase
 import (
 	"forum/domain/entity"
 	"forum/domain/repository"
-
 	"github.com/google/uuid"
 )
 
 type UserService struct {
-	userRepo  repository.UserRepository
+	userRepo    repository.UserRepository
 	messageRepo repository.MessageRepository
-	Connected *WebSocketService
+	Connected   *WebSocketService
 }
 
-func NewUserService(userRepo repository.UserRepository,messageRepo repository.MessageRepository, Connected *WebSocketService) *UserService {
+func NewUserService(userRepo repository.UserRepository, messageRepo repository.MessageRepository, Connected *WebSocketService) *UserService {
 	return &UserService{
-		userRepo:  userRepo,
+		userRepo:    userRepo,
 		messageRepo: messageRepo,
-		Connected: Connected,
+		Connected:   Connected,
 	}
 }
 
-// add id to avoid it
 func (Us *UserService) GetFriends(Myid uuid.UUID) ([]*entity.Connecte, error) {
 	Clients, err := Us.userRepo.GetAllConnectes(Myid)
 	if err != nil {
 	}
+
 	for _, Client := range Clients {
-		convId := Us.messageRepo.GenerateConversationID(Myid,Client.Id)
-		LastMessage,err:=Us.messageRepo.GetLatestMessageByConversationID(convId)
-		if err == nil{
-			Client.LastMessage = LastMessage.SendAt
-			Client.NewMessage = LastMessage.Delivred
+		convId := Us.messageRepo.GenerateConversationID(Myid, Client.Id)
+		LastMessage, err := Us.messageRepo.GetLatestMessageByConversationID(convId)
+		if err == nil {
+			if LastMessage != nil {
+				Client.LastMessage = LastMessage.SendAt
+				Client.NewMessage = !LastMessage.Delivred
+			}
 		}
 		if _, ok := Us.Connected.Clients[Client.Id]; ok {
 			Client.Connected = true
