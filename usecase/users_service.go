@@ -20,7 +20,7 @@ func NewUserService(userRepo repository.UserRepository, messageRepo repository.M
 	}
 }
 
-func (Us *UserService) GetFriends(Myid uuid.UUID) ([]*entity.Connecte, error) {
+func (Us *UserService) GetFriends(Myid uuid.UUID) ([]*entity.Connect, error) {
 	Clients, err := Us.userRepo.GetAllConnectes(Myid)
 	if err != nil {
 	}
@@ -30,8 +30,8 @@ func (Us *UserService) GetFriends(Myid uuid.UUID) ([]*entity.Connecte, error) {
 		LastMessage, err := Us.messageRepo.GetLatestMessageByConversationID(convId)
 		if err == nil {
 			if LastMessage != nil {
-				Client.LastMessage = LastMessage.SendAt
-				Client.NewMessage = !LastMessage.Delivred && LastMessage.FromUser != Myid
+				Client.LastMessageTime = LastMessage.SendAt
+				Client.HasNewMessage = !LastMessage.Delivred && LastMessage.FromUser != Myid
 			}
 		}
 		if _, ok := Us.Connected.Clients[Client.Id]; ok {

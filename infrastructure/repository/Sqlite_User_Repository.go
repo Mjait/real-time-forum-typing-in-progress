@@ -122,7 +122,7 @@ func (r *SQLiteUserRepository) CheckUserNameExists(userName string) (bool, error
 	return count > 0, nil
 }
 
-func (r *SQLiteUserRepository) GetAllConnectes(Myid uuid.UUID) ([]*entity.Connecte, error) {
+func (r *SQLiteUserRepository) GetAllConnectes(Myid uuid.UUID) ([]*entity.Connect, error) {
 	query := `SELECT id, nickName FROM user`
 
 	rows, err := r.db.Query(query)
@@ -131,7 +131,7 @@ func (r *SQLiteUserRepository) GetAllConnectes(Myid uuid.UUID) ([]*entity.Connec
 	}
 	defer rows.Close()
 
-	var connectes []*entity.Connecte
+	var connectes []*entity.Connect
 
 	for rows.Next() {
 		var idStr string
@@ -146,16 +146,16 @@ func (r *SQLiteUserRepository) GetAllConnectes(Myid uuid.UUID) ([]*entity.Connec
 		if err != nil {
 			return nil, err
 		}
-		
-		c := &entity.Connecte{
+
+		c := &entity.Connect{
 			Id:        id,
 			NickName:  nickName,
-			Connected: false, 
+			Connected: false,
 		}
-		if id != Myid{
+		if id != Myid {
 			connectes = append(connectes, c)
 		}
-		
+
 	}
 
 	if err := rows.Err(); err != nil {

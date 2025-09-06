@@ -1,25 +1,29 @@
 import { Post } from './api_calls.js'
 import { Modals } from './modals.js'
 import { WS_EVENTS, socket } from "./socket.js";
+import { throttle, debounce } from './utils.js';
 class ForumApp {
     constructor() {
-        console.log(socket);
         this.modals = new Modals();
 
-        socket.on(WS_EVENTS.friendConnected, () => {
-            this.modals.displayFriend(data);
+        socket.on(WS_EVENTS.friendConnected, (data) => {
+            this.modals.updateFriendStatus(data, true);
         })
 
-        socket.on(WS_EVENTS.friendDisconnected, () => {
-            this.modals.removeFriend(data.userId)
+        socket.on(WS_EVENTS.friendDisconnected, (data) => {
+            this.modals.updateFriendStatus(data, false);
         })
 
         socket.on(WS_EVENTS.friendMessage, (data) => {
-            this.modals.showMessage(data, data.from_userId);
+            this.modals.showMessage(data);
+        })
+
+        socket.on(WS_EVENTS.typingMessage, (data) => {
+            this.modals.showTypingMessage(data);
         })
 
         this.pagination = { start: 1, end: 20, pageSize: 20 }
-        this.state = { isFiltered: false, isAuthenticated: false }
+        this.state = { isFiltered: false, isAuthenticated: false, canFetchPosts: true, }
         this.initializeElements()
         this.bindEvents()
         this.loadInitialData()
@@ -58,16 +62,34 @@ class ForumApp {
     }
 
     async loadInitialData() {
+
         this.elements.friendsSection.innerHTML = ''
         await this.updateAuthButton()
         this.throttledLoadMore()
         try {
-            const onlineFriends = await Post.fetchFriends(this.modals)
+            let onlineFriends = await Post.fetchFriends()
+            onlineFriends = onlineFriends.sort((a, b) => {
+                const dateA = new Date(a.last_message_time)
+                const dateB = new Date(b.last_message_time)
+
+                const isValidA = dateA.getFullYear() > 0
+                const isValidB = dateB.getFullYear() > 0
+
+                if (isValidA && isValidB) {
+                    return dateB - dateA
+                }
+
+                if (isValidA && !isValidB) return -1
+                if (!isValidA && isValidB) return 1
+
+                return a.nickname.localeCompare(b.nickname)
+            })
             onlineFriends.forEach((friend) => {
                 this.modals.displayFriend(friend)
             })
         } catch (e) {
-            this.modals.showNotification('Failed to load posts', 'Error')
+            console.warn(e)
+            this.modals.showNotification('Failed to load friends', 'Error')
         }
     }
 
@@ -80,11 +102,6 @@ class ForumApp {
             this.elements.authButton.textContent = 'Login';
             this.state.isAuthenticated = false;
         }
-    }
-
-    updatePagination() {
-        this.pagination.start = this.pagination.end + 1
-        this.pagination.end += this.pagination.pageSize
     }
 
     clearFilters() {
@@ -159,32 +176,29 @@ class ForumApp {
 
     handleScroll() {
         if (this.state.isFiltered) return
-        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+        if (!this.state.isAuthenticated) return
+        if ((window.innerHeight + window.scrollY >= document.body.offsetHeight - 300)) {
             this.throttledLoadMore()
         }
     }
 
-    throttledLoadMore = this.throttle(async () => {
+    updatePagination() {
+        this.pagination.start = this.pagination.end + 1
+        this.pagination.end += this.pagination.pageSize
+    }
+
+    throttledLoadMore = throttle(async () => {
         try {
-            const posts = await Post.getPosts(this.pagination.start, this.pagination.end)
-            posts.forEach(p => this.modals.addPostToFeed(p))
+            if (this.state.canFetchPosts) {
+                const posts = await Post.getPosts(this.pagination.start, this.pagination.end)
+                posts == null ? this.state.canFetchPosts = false : this.state.canFetchPosts = true
+                posts.forEach(p => this.modals.addPostToFeed(p))
+            }
             this.updatePagination()
         } catch (error) {
             console.error('Failed to load more posts:', error)
         }
     }, 300)
-
-    throttle(func, delay) {
-        let canCall = true
-        return (...args) => {
-            if (!canCall) return
-            canCall = false
-            func(...args)
-            setTimeout(() => {
-                canCall = true
-            }, delay);
-        }
-    }
 }
 
 document.addEventListener('DOMContentLoaded', () => new ForumApp())

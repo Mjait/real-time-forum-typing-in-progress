@@ -100,7 +100,7 @@ func (c *AuthController) HandleMainPage(w http.ResponseWriter, r *http.Request) 
 }
 
 func (c *AuthController) HandleRoot(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/" && r.Method == http.MethodGet {
+	if r.Method == http.MethodGet {
 		c.ShowMainPage(w, r)
 	}
 }

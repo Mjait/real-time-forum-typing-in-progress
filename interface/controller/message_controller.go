@@ -2,7 +2,6 @@ package controller
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -32,17 +31,18 @@ func (mc *MessageController) GetConversationMessage(w http.ResponseWriter, r *ht
 		return
 	}
 
-	fmt.Println("##############")
 	friendId, _ := uuid.Parse(r.URL.Query().Get("friendId"))
 	start, _ := strconv.Atoi(r.URL.Query().Get("start"))
 
 	User, err := mc.postService.GetUserFromSessionToken(token.Value)
 	if err != nil {
 		log.Println("ERROR : GetUserFromSessionToken")
+		return
 	}
-	Messages, err := mc.messageService.GetMessagebyFrindID(User.ID, friendId, start)
+	Messages, err := mc.messageService.GetMessagebyFriendID(User.ID, friendId, start)
 	if err != nil {
 		log.Println("ERROR : GetMessagebyFrindID")
+		return
 	}
 	json.NewEncoder(w).Encode(Messages)
 }

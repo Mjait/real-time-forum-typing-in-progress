@@ -19,12 +19,12 @@ func NewMessageservice(userRrpo repository.UserRepository, messageRepo repositor
 	}
 }
 
-func (M *Messageservice) GetMessagebyFrindID(Myid uuid.UUID, FrindID uuid.UUID, ofsset int) ([]entity.Messages, error) {
-	ConvId := M.messageRepo.GenerateConversationID(Myid, FrindID)
-	Messages, err := M.messageRepo.GetByConversationID(ConvId, ofsset)
+func (m *Messageservice) GetMessagebyFriendID(Myid uuid.UUID, FrindID uuid.UUID, ofsset int) ([]entity.Messages, error) {
+	ConvId := m.messageRepo.GenerateConversationID(Myid, FrindID)
+	Messages, err := m.messageRepo.GetByConversationID(ConvId, ofsset)
 	if err != nil {
 		return nil, err
 	}
-	M.messageRepo.MarkAsDelivered(ConvId)
-	return Messages,nil
+	m.messageRepo.MarkAsDelivered(ConvId)
+	return Messages, nil
 }

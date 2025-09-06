@@ -1,7 +1,7 @@
-const wsUrl = 'ws://localhost:8080/ws'
-
+const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+const wsUrl = isLocalhost ? 'ws://localhost:8080/ws' : 'ws://10.1.1.1:8080/ws'
 export const WS_EVENTS = {
-    friendConnected : "friend_connected",
+    friendConnected: "friend_connected",
     friendDisconnected: "friend_disconnected",
     friendMessage: "friend_message",
     typingMessage: "friend_typing",
@@ -10,13 +10,11 @@ export const WS_EVENTS = {
 class Socket {
     constructor() {
         this.socket = new WebSocket(wsUrl);
-        this.events = new Map(); // event function
+        this.events = new Map();
         this.socket.onmessage = this.onMessage.bind(this);
     }
     onMessage(event) {
-        console.log("hello",this);
         const data = JSON.parse(event.data)
-            // console.log(data, modals.showMessage);
         if (this.events.has(data.type)) {
             this.events.get(data.type)(data);
         } else {
@@ -36,5 +34,5 @@ class Socket {
     }
 }
 
-export const socket =  new Socket();
+export const socket = new Socket();
 

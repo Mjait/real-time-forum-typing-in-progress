@@ -32,13 +32,11 @@ func NewCommentController(postService *usecase.PostService, commentService *usec
 }
 
 func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.Request) {
-	// Only allow POST
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Validate session cookie
 	cookie, err := r.Cookie("session_token")
 	if err == http.ErrNoCookie {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -48,14 +46,12 @@ func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.
 		return
 	}
 
-	// Get user from session
 	user, err := cc.postService.GetUserFromSessionToken(cookie.Value)
 	if err != nil || user == nil {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	// Parse request body
 	type commentCreation struct {
 		PostID  string `json:"postId"`
 		Content string `json:"content"`
@@ -77,7 +73,8 @@ func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.
 		return
 	}
 
-	if _, err := cc.commentService.CreateComment(&postID, cookie.Value, comment.Content); err != nil {
+	c, err := cc.commentService.CreateComment(&postID, cookie.Value, comment.Content)
+	if err != nil {
 		switch {
 		case strings.Contains(err.Error(), "not found"):
 			http.Error(w, "Post not found", http.StatusNotFound)
@@ -89,10 +86,15 @@ func (cc *CommentController) HandleCreateComment(w http.ResponseWriter, r *http.
 		return
 	}
 
+	commentResponse, err := cc.commentService.GetCommentWithDetails(&c.ID)
+	if err != nil {
+		return
+	}
+
 	// Success response
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
+	_ = json.NewEncoder(w).Encode(commentResponse)
 }
 
 func (cc *CommentController) HandleReactToComment(w http.ResponseWriter, r *http.Request) {

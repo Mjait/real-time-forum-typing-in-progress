@@ -18,10 +18,10 @@ type User struct {
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`
 }
 
-type Connecte struct {
+type Connect struct {
 	Id        uuid.UUID `json:"id"`
-	NickName  string `json:"nickName"`
-	Connected bool `json:"Connected"`
-	LastMessage time.Time `json:"lastMessage"`
-	NewMessage bool `json:"newMessage"`
+	NickName  string `json:"nickname"`
+	Connected bool `json:"is_connected"`
+	LastMessageTime time.Time `json:"last_message_time"`
+	HasNewMessage bool `json:"has_new_message"`
 }
