@@ -105,25 +105,6 @@ body {
     animation: slideDown 0.3s ease-out;
 }
 
-.typing-indicator {
-    padding: 8px 20px;
-    border-top: 1px solid var(--border-color);
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    font-style: italic;
-    animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
 .notification.error {
     border-left: 4px solid var(--error);
 }
@@ -200,6 +181,25 @@ body {
     color: var(--text-primary);
 }
 
+.typing-indicator {
+    padding: 8px 20px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-style: italic;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
 @keyframes slideDown {
     from {
         opacity: 0;
@@ -210,10 +210,6 @@ body {
         opacity: 1;
         transform: translateX(-50%) translateY(0);
     }
-}
-
-.notification.fade-out {
-    animation: fadeOut 0.3s ease-out forwards;
 }
 
 main {
@@ -575,27 +571,77 @@ main {
     flex-direction: column;
 }
 
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+.conversation-modal {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    width: 90%;
+    max-width: 600px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-md);
+}
+
 .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
     margin-bottom: 1rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1.125rem;
 }
 
 .modal-close {
     background: none;
     border: none;
-    font-size: clamp(1.25rem, 3vw, 1.5rem);
+    font-size: 24px;
     color: var(--text-secondary);
     cursor: pointer;
-    padding: 4px;
-    min-width: 40px;
-    min-height: 40px;
+    padding: 0;
+    width: 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: var(--radius-sm);
+    min-width: 40px;
+    min-height: 40px;
+}
+
+.modal-close:hover {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.modal-messages-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    min-height: 300px;
+    max-height: 400px;
+    margin-bottom: 1rem;
 }
 
 .modal-comments-list {
@@ -609,10 +655,85 @@ main {
     border-bottom: 1px solid var(--border-color);
 }
 
-.modal-comment-form {
+.modal-comment-form,
+.modal-message-form {
     display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border-color);
+}
+
+.modal-comment-form {
     flex-direction: column;
     gap: 0.5rem;
+}
+
+.modal-message-form textarea,
+.modal-comment-form textarea {
+    flex: 1;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    resize: none;
+    background: var(--bg-canvas);
+}
+
+.modal-comment-form textarea {
+    rows: 3;
+}
+
+.modal-message-form textarea:focus,
+.modal-comment-form textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+.modal-message-form .btn,
+.modal-comment-form .btn {
+    padding: 8px 16px;
+    height: fit-content;
+}
+
+.message-item {
+    display: flex;
+    margin-bottom: 16px;
+}
+
+.message-item.sent {
+    justify-content: flex-end;
+}
+
+.message-content {
+    max-width: 70%;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+}
+
+.message-item.received .message-content {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-bottom-left-radius: 4px;
+}
+
+.message-item.sent .message-content {
+    background: var(--primary-color);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.message-time {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-align: right;
+}
+
+.message-item.received .message-time {
+    text-align: left;
 }
 
 .comment {
@@ -667,147 +788,6 @@ main {
     background: var(--bg-canvas);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-}
-
-css
-/* Add to layout.css */
-
-/* Modal overlay */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-/* Conversation modal */
-.conversation-modal {
-    background: var(--bg-canvas);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    width: 90%;
-    max-width: 600px;
-    max-height: 80vh;
-    display: flex;
-    flex-direction: column;
-    box-shadow: var(--shadow-md);
-}
-
-/* Modal header */
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.modal-header h3 {
-    margin: 0;
-    color: var(--text-primary);
-    font-size: 1.125rem;
-}
-
-.modal-close {
-    background: none;
-    border: none;
-    font-size: 24px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 0;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-}
-
-.modal-close:hover {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-.modal-messages-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px 20px;
-    min-height: 300px;
-    max-height: 400px;
-}
-
-.message-item {
-    display: flex;
-    margin-bottom: 16px;
-}
-
-.message-item.sent {
-    justify-content: flex-end;
-}
-
-.message-content {
-    max-width: 70%;
-    padding: 8px 12px;
-    border-radius: var(--radius-md);
-    font-size: 0.875rem;
-}
-
-.message-item.received .message-content {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-bottom-left-radius: 4px;
-}
-
-.message-item.sent .message-content {
-    background: var(--primary-color);
-    color: white;
-    border-bottom-right-radius: 4px;
-}
-
-.message-time {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    margin-top: 4px;
-    text-align: right;
-}
-
-.message-item.received .message-time {
-    text-align: left;
-}
-
-.modal-message-form {
-    padding: 16px 20px;
-    border-top: 1px solid var(--border-color);
-    display: flex;
-    gap: 12px;
-    align-items: flex-end;
-}
-
-.modal-message-form textarea {
-    flex: 1;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: 8px 12px;
-    font-family: inherit;
-    font-size: 0.875rem;
-    resize: none;
-    background: var(--bg-canvas);
-}
-
-.modal-message-form textarea:focus {
-    outline: none;
-    border-color: var(--primary-color);
-}
-
-.modal-message-form .btn {
-    padding: 8px 16px;
-    height: fit-content;
 }
 
 .signup-link,
@@ -895,20 +875,6 @@ css
 
 .friend-status.online {
     color: var(--success);
-}
-
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-    padding: clamp(1rem, 4vw, 2rem);
 }
 
 .login-container {
@@ -1117,20 +1083,5 @@ css
     .notification-close {
         min-width: 44px;
         min-height: 44px;
-    }
-}
-
-@media (max-width: 896px) and (orientation: landscape) {
-    .navbar {
-        position: relative;
-    }
-
-    .sidebar {
-        position: static;
-        height: auto;
-    }
-
-    main {
-        grid-template-columns: 1fr;
     }
 }

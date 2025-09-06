@@ -36,7 +36,8 @@ export class Modals {
     }
 
     updateFriendStatus(friend, isConnected) {
-        const existingFriend = document.querySelector(`[data-user-id="${friend.userId}"]`)
+        const friendContainer = document.querySelector('.friends-container')
+        const existingFriend = friendContainer.querySelector(`[data-user-id="${friend.userId}"]`)
         if (existingFriend) {
             const statusElement = existingFriend.querySelector('.friend-status');
             statusElement.textContent = isConnected ? 'Online' : 'Offline';
@@ -140,7 +141,7 @@ export class Modals {
 
         textarea.addEventListener('input', () => {
             if (textarea.value.trim()) {
-                this.debounceTyping()
+                this.debounceTyping(friendId)
             }
         })
 
@@ -169,13 +170,19 @@ export class Modals {
                 this.createMessageElement(newMessage, false)
                 messagesList.scrollTop = messagesList.scrollHeight
                 textarea.value = ''
+
+                const friendsContainer = document.querySelector('.friends-container')
+                const friendItem = document.querySelector(`[data-user-id="${friendId}"]`)
+                if (friendItem && friendsContainer) {
+                    friendsContainer.prepend(friendItem)
+                }
             } catch (error) {
                 this.showNotification(error.message, 'Message Failed')
             }
         })
     }
 
-    debounceTyping = debounce(() => { socket.emit(WS_EVENTS.typingMessage) }, 300)
+    debounceTyping = debounce((id) => { socket.emit(WS_EVENTS.typingMessage, { to_userId: id }) }, 300)
 
     throttledLoadMoreMessages = throttle(async (element, friendId) => {
         try {
@@ -215,6 +222,12 @@ export class Modals {
         const conversationModal = document.querySelector('.conversation-modal')
         if (!conversationModal || message.from_userId != conversationModal.dataset.userId) {
             this.messageNotification(message.from_userId)
+
+            const friendsContainer = document.querySelector('.friends-container')
+            const friendItem = document.querySelector(`[data-user-id="${message.from_userId}"]`)
+            if (friendItem && friendsContainer) {
+                friendsContainer.prepend(friendItem)
+            }
             return
         }
 
@@ -224,9 +237,10 @@ export class Modals {
     }
 
     messageNotification(userId) {
-        const friendContainer = document.querySelector(`[data-user-id="${userId}"]`)
-        if (friendContainer) {
-            friendContainer.querySelector('.message-indicator').style.display = 'block'
+        const friendContainer = document.querySelector('.friends-container')
+        const existingFriend = friendContainer.querySelector(`[data-user-id="${userId}"]`)
+        if (existingFriend) {
+            existingFriend.querySelector('.message-indicator').style.display = 'block'
         }
     }
 

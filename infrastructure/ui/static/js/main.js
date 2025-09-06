@@ -88,7 +88,6 @@ class ForumApp {
                 this.modals.displayFriend(friend)
             })
         } catch (e) {
-            console.warn(e)
             this.modals.showNotification('Failed to load friends', 'Error')
         }
     }
