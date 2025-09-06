@@ -4,6 +4,7 @@ export const WS_EVENTS = {
     friendConnected: "friend_connected",
     friendDisconnected: "friend_disconnected",
     friendMessage: "friend_message",
+    typingMessage: "friend_typing",
 }
 
 class Socket {

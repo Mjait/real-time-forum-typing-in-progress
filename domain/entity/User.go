@@ -20,6 +20,8 @@ type User struct {
 
 type Connect struct {
 	Id        uuid.UUID `json:"id"`
-	NickName  string    `json:"nickname"`
-	Connected bool      `json:"is_connected"`
+	NickName  string `json:"nickname"`
+	Connected bool `json:"is_connected"`
+	LastMessageTime time.Time `json:"last_message_time"`
+	HasNewMessage bool `json:"has_new_message"`
 }

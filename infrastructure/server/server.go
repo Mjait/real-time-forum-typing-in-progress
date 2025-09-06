@@ -50,7 +50,7 @@ func MyServer(db *sql.DB) *http.Server {
 
 	message_service := usecase.NewMessageservice(user_infra_repo, message_infra_repo)
 	websocket_service := usecase.NewWebSocketService(post_usecase, message_infra_repo)
-	user_service := usecase.NewUserService(user_infra_repo, websocket_service)
+	user_service := usecase.NewUserService(user_infra_repo, message_infra_repo, websocket_service)
 
 	auth_controller := controller.NewAuthController(auth_usecase, post_usecase, tmpl1)
 

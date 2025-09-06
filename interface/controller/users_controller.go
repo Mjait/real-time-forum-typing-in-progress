@@ -13,7 +13,7 @@ type UersController struct {
 	postService *usecase.PostService
 }
 
-func NewUersController(UserService *usecase.UserService,postService *usecase.PostService) *UersController {
+func NewUersController(UserService *usecase.UserService, postService *usecase.PostService) *UersController {
 	return &UersController{
 		userService: UserService,
 		postService: postService,
@@ -27,13 +27,12 @@ func (Uc *UersController) FriendsHandller(w http.ResponseWriter, r *http.Request
 		return
 	}
 	fmt.Println("Session token:", cookie.Value)
-	fmt.Println("this is a new test ")
 	user, err := Uc.postService.GetUserFromSessionToken(cookie.Value)
 	if err != nil {
 		http.Error(w, "Error getting user", http.StatusBadRequest)
 		return
 	}
-	Friends, err := Uc.userService.GetFrinds(user.ID)
+	Friends, err := Uc.userService.GetFriends(user.ID)
 	if err != nil {
 		http.Error(w, "Error getting Friends", http.StatusBadRequest)
 		return

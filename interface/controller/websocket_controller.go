@@ -30,7 +30,7 @@ func (ws *websocketcontroller) HandleWebSocket(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	user, err := ws.WebSocketService.Pserv.GetUserFromSessionToken(cookie.Value)
+	user, err := ws.WebSocketService.PostService.GetUserFromSessionToken(cookie.Value)
 	if err != nil {
 		http.Error(w, "Error getting user", http.StatusBadRequest)
 		return
@@ -42,7 +42,5 @@ func (ws *websocketcontroller) HandleWebSocket(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	log.Print("HELLLLOOOOO")
-
-	go ws.WebSocketService.RegisterClient(user.ID, conn)
+	ws.WebSocketService.RegisterClient(user.ID, conn)
 }

@@ -105,6 +105,25 @@ body {
     animation: slideDown 0.3s ease-out;
 }
 
+.typing-indicator {
+    padding: 8px 20px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-style: italic;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
 .notification.error {
     border-left: 4px solid var(--error);
 }

@@ -1,7 +1,7 @@
 import { Post } from './api_calls.js'
 import { Modals } from './modals.js'
 import { WS_EVENTS, socket } from "./socket.js";
-import { throttle } from './utils.js';
+import { throttle, debounce } from './utils.js';
 class ForumApp {
     constructor() {
         this.modals = new Modals();
@@ -16,6 +16,10 @@ class ForumApp {
 
         socket.on(WS_EVENTS.friendMessage, (data) => {
             this.modals.showMessage(data);
+        })
+
+        socket.on(WS_EVENTS.typingMessage, (data) => {
+            this.modals.showTypingMessage(data);
         })
 
         this.pagination = { start: 1, end: 20, pageSize: 20 }
@@ -58,11 +62,28 @@ class ForumApp {
     }
 
     async loadInitialData() {
+
         this.elements.friendsSection.innerHTML = ''
         await this.updateAuthButton()
         this.throttledLoadMore()
         try {
-            const onlineFriends = await Post.fetchFriends()
+            let onlineFriends = await Post.fetchFriends()
+            onlineFriends = onlineFriends.sort((a, b) => {
+                const dateA = new Date(a.last_message_time)
+                const dateB = new Date(b.last_message_time)
+
+                const isValidA = dateA.getFullYear() > 0
+                const isValidB = dateB.getFullYear() > 0
+
+                if (isValidA && isValidB) {
+                    return dateB - dateA
+                }
+
+                if (isValidA && !isValidB) return -1
+                if (!isValidA && isValidB) return 1
+
+                return a.nickname.localeCompare(b.nickname)
+            })
             onlineFriends.forEach((friend) => {
                 this.modals.displayFriend(friend)
             })

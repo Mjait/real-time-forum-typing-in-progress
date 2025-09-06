@@ -18,17 +18,17 @@ type Client struct {
 }
 
 type WebSocketService struct {
-	Clients map[uuid.UUID]*Client
-	Mutex   sync.RWMutex
-	Pserv   *PostService
-	message repository.MessageRepository
+	Clients     map[uuid.UUID]*Client
+	Mutex       sync.RWMutex
+	PostService *PostService
+	message     repository.MessageRepository
 }
 
 func NewWebSocketService(Pserv *PostService, message repository.MessageRepository) *WebSocketService {
 	return &WebSocketService{
-		Clients: make(map[uuid.UUID]*Client),
-		Pserv:   Pserv,
-		message: message,
+		Clients:     make(map[uuid.UUID]*Client),
+		PostService: Pserv,
+		message:     message,
 	}
 }
 
@@ -36,7 +36,7 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 	s.Mutex.Lock()
 	s.Clients[id] = &Client{ID: id, Conn: conn}
 	var connected entity.FriendConnectionMsg
-	user, err := s.Pserv.userRepo.GetByID(id)
+	user, err := s.PostService.userRepo.GetByID(id)
 	if err != nil {
 		log.Println("Error Get user for cooncted message")
 	}
@@ -48,7 +48,7 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 
 	log.Printf("Client connected: %s", id)
 
-	defer s.UnregisterClient(id)
+	defer s.UnregisterClient(user)
 
 	for {
 		_, data, err := conn.ReadMessage()
@@ -76,23 +76,21 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 	}
 }
 
-func (s *WebSocketService) UnregisterClient(id uuid.UUID) {
+func (s *WebSocketService) UnregisterClient(user *entity.User) {
 	s.Mutex.Lock()
 	defer s.Mutex.Unlock()
-	if client, ok := s.Clients[id]; ok {
+	if client, ok := s.Clients[user.ID]; ok {
 		client.Conn.Close()
-		delete(s.Clients, id)
-		log.Printf("Client disconnected: %s", id)
+		delete(s.Clients, user.ID)
+		log.Printf("Client disconnected: %s", user.ID)
 	}
+
 	var connected entity.FriendConnectionMsg
-	user, err := s.Pserv.userRepo.GetByID(id)
-	if err != nil {
-		log.Println("Error Get user for cooncted message")
-	}
-	connected.UserID = id
+	connected.UserID = user.ID
 	connected.Type = "friend_disconnected"
 	connected.NickName = user.NickName
-	s.BrodcastMessage(id, connected)
+	
+	s.BrodcastMessage(user.ID, connected)
 }
 
 func (s *WebSocketService) SendPrivate(to uuid.UUID, msg entity.Messages) {

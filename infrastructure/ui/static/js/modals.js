@@ -1,6 +1,6 @@
 import { Post } from "./api_calls.js"
 import { socket, WS_EVENTS } from "./socket.js"
-import { throttle } from "./utils.js"
+import { debounce, throttle } from "./utils.js"
 
 let startMessages = 0
 const messagesPagination = 10
@@ -63,8 +63,10 @@ export class Modals {
             <div class="message-indicator"></div>
         `
 
-        const stat = friendItem.querySelector('.friend-status')
-        stat.textContent == 'Online' ? stat.style.color = '#46A758' : stat.textContent
+        const status = friendItem.querySelector('.friend-status')
+        status.textContent == 'Online' ? status.style.color = '#46A758' : status.textContent
+
+        if (friend.has_new_message) { friendItem.querySelector('.message-indicator').style.display = 'block' }
 
         friendsContainer.appendChild(friendItem)
 
@@ -75,7 +77,8 @@ export class Modals {
             try {
                 const conversation = await Post.fetchMessages(friend.id, startMessages)
                 this.showConversationModal(friend.id, friend.nickname)
-                this.displayConversationMessages(conversation, friend.id)
+
+                if (conversation) this.displayConversationMessages(conversation, friend.id)
                 conversation ? startMessages += messagesPagination : this.state.canFetchMessages = false
             } catch (e) {
                 console.error('Error fetching conversation:', e)
@@ -114,6 +117,9 @@ export class Modals {
                 <button class="modal-close">×</button>
             </div>
             <div class="modal-messages-list"></div>
+            <div class="typing-indicator" style="display: none;">
+                <span>typing...</span>
+            </div>
             <form class="modal-message-form">
                 <textarea placeholder="Type a message..." class="form-input" rows="2"></textarea>
                 <button type="submit" class="btn send-message">Send</button>
@@ -131,6 +137,12 @@ export class Modals {
 
         const messageForm = container.querySelector('.modal-message-form')
         const textarea = messageForm.querySelector('textarea')
+
+        textarea.addEventListener('input', () => {
+            if (textarea.value.trim()) {
+                this.debounceTyping()
+            }
+        })
 
         messageForm.addEventListener('submit', async (e) => {
             e.preventDefault()
@@ -163,6 +175,8 @@ export class Modals {
         })
     }
 
+    debounceTyping = debounce(() => { socket.emit(WS_EVENTS.typingMessage) }, 300)
+
     throttledLoadMoreMessages = throttle(async (element, friendId) => {
         try {
             if (element.scrollTop <= 100 && this.state.canFetchMessages) {
@@ -178,6 +192,24 @@ export class Modals {
             console.error('Error loading more messages:', e)
         }
     }, 500)
+
+    showTypingMessage(data) {
+        const conversationModal = document.querySelector('.conversation-modal')
+        if (!conversationModal || conversationModal.dataset.userId !== data.from_userId) {
+            return
+        }
+
+        const typingIndicator = conversationModal.querySelector('.typing-indicator')
+        if (typingIndicator) {
+            typingIndicator.style.display = 'block'
+
+            if (this.typingTimeout) clearTimeout(this.typingTimeout)
+
+            this.typingTimeout = setTimeout(() => {
+                typingIndicator.style.display = 'none'
+            }, 2000)
+        }
+    }
 
     showMessage(message) {
         const conversationModal = document.querySelector('.conversation-modal')
@@ -510,8 +542,7 @@ export class Modals {
 
         this.fetchComments(postId, commentsList)
 
-        const throttledSubmit = throttle(async (e) => {
-            e.preventDefault()
+        const throttledSubmit = throttle(async () => {
             const textarea = container.querySelector('textarea')
             const commentContent = textarea.value.trim()
 
@@ -530,7 +561,10 @@ export class Modals {
             }
         }, 2000)
 
-        container.querySelector('.modal-comment-form').addEventListener('submit', throttledSubmit)
+        container.querySelector('.modal-comment-form').addEventListener('submit', (e) => {
+            e.preventDefault()
+            throttledSubmit()
+        })
     }
 
     createCommentElement(comment) {
