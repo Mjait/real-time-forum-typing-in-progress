@@ -106,7 +106,12 @@ class ForumApp {
 
     clearFilters() {
         if (!this.state.isFiltered) return
+        const form = document.querySelector('.filter-form');
+        const inputs = form.querySelectorAll('input[type="checkbox"], input[type="radio"]');
 
+        inputs.forEach(input => {
+            input.checked = false;
+        });
         this.elements.feed.innerHTML = ''
         this.pagination = { start: 1, end: 20, pageSize: 20 }
         this.state.isFiltered = false
