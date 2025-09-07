@@ -70,7 +70,8 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 			msg.ID = uuid.New()
 			msg.ConversationID = s.message.GenerateConversationID(msg.ToUser, id)
 			s.SendPrivate(msg.ToUser, msg)
-		} else {
+		} else if msg.Type == "friend_typing" {
+			s.SendPrivate(msg.ToUser, msg)
 			log.Printf("Unknown message type from %s", id)
 		}
 	}

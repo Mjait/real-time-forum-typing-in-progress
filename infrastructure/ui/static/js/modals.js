@@ -140,7 +140,7 @@ export class Modals {
 
         textarea.addEventListener('input', () => {
             if (textarea.value.trim()) {
-                this.debounceTyping()
+                this.debounceTyping(friendId)
             }
         })
 
@@ -175,7 +175,7 @@ export class Modals {
         })
     }
 
-    debounceTyping = debounce(() => { socket.emit(WS_EVENTS.typingMessage) }, 300)
+    debounceTyping = debounce((friendId) => { socket.emit(WS_EVENTS.typingMessage, { to_userId: friendId }) }, 300)
 
     throttledLoadMoreMessages = throttle(async (element, friendId) => {
         try {
