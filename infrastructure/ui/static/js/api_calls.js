@@ -107,15 +107,17 @@ export class Post {
     }
 
     static async fetchFriends() {
-        const f = new Friend()
         try {
-            const friends = await f.getAllFriends()
-            return friends;
-        } catch (e) {
-            if (e.message.includes("UNAUTHORIZED")) {
-                this.showLoginModal()
-                return
+            const response = await fetch('/friends', {
+                method: 'GET',
+                headers: { 'content-type': 'application/json' },
+            })
+            if (response.status === 401) {
+                throw new Error("UNAUTHORIZED")
             }
+            return await response.json()
+        } catch (error) {
+            throw new Error(error)
         }
     }
 

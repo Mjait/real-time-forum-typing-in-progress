@@ -88,7 +88,11 @@ class ForumApp {
                 this.modals.displayFriend(friend)
             })
         } catch (e) {
-            this.modals.showNotification('Failed to load friends', 'Error')
+            if (e.message.includes("UNAUTHORIZED")) {
+                this.modals.showNotification('Unable to load friends list. You need to login.', 'Load Friends')
+            } else {
+                this.modals.showNotification('Unable to load friends list. Please try again later.', 'Load Friends')
+            }
         }
     }
 
@@ -105,7 +109,12 @@ class ForumApp {
 
     clearFilters() {
         if (!this.state.isFiltered) return
+        const form = document.querySelector('.filter-form');
+        const inputs = form.querySelectorAll('input[type="checkbox"], input[type="radio"]');
 
+        inputs.forEach(input => {
+            input.checked = false;
+        });
         this.elements.feed.innerHTML = ''
         this.pagination = { start: 1, end: 20, pageSize: 20 }
         this.state.isFiltered = false

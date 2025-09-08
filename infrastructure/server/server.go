@@ -10,7 +10,6 @@ import (
 	"forum/interface/controller"
 	"forum/interface/middleware"
 	"forum/usecase"
-	//"github.com/gorilla/websocket"
 )
 
 var tmpl1 *template.Template
@@ -65,20 +64,20 @@ func MyServer(db *sql.DB) *http.Server {
 
 	middleware := middleware.NewAuthMiddleware(auth_usecase)
 
-	mux.HandleFunc("/signup", middleware.GuestOnly(auth_controller.HandleSignup))
-	mux.HandleFunc("/login", middleware.GuestOnly(auth_controller.HandleLogin))
+	mux.HandleFunc("/signup", auth_controller.HandleSignup)
+	mux.HandleFunc("/login", auth_controller.HandleLogin)
 	mux.HandleFunc("/ws", websocket_controller.HandleWebSocket)
 	mux.HandleFunc("/logout", auth_controller.HandleLogout)
 	mux.HandleFunc("/post/create", middleware.VerifiedAuth(post_controller.HandleCreatePost))
-	mux.HandleFunc("/post/filter", middleware.VerifiedAuth(post_controller.HandleFilteredPosts))
+	mux.HandleFunc("/post/filter", post_controller.HandleFilteredPosts)
 	mux.HandleFunc("/post/reaction", middleware.VerifiedAuth(post_controller.HandleReactToPost))
 	mux.HandleFunc("/comment/reaction", middleware.VerifiedAuth(comment_controller.HandleReactToComment))
 	mux.HandleFunc("/comment/create", middleware.VerifiedAuth(comment_controller.HandleCreateComment))
 	mux.HandleFunc("/post/comments", comment_controller.HandleGetComments)
-	mux.HandleFunc("/posts", middleware.VerifiedAuth(post_controller.HandleFetchPosts))
+	mux.HandleFunc("/posts", post_controller.HandleFetchPosts)
 	mux.HandleFunc("/auth/status", auth_controller.CheckAuthStatus)
-	mux.HandleFunc("/conversations/", message_controler.GetConversationMessage)
-	mux.HandleFunc("/friends", user_conroller.FriendsHandller)
+	mux.HandleFunc("/conversations/", middleware.VerifiedAuth(message_controler.GetConversationMessage))
+	mux.HandleFunc("/friends", middleware.VerifiedAuth(user_conroller.FriendsHandller))
 	mux.HandleFunc("/", auth_controller.HandleRoot)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("infrastructure/ui/static"))))
 
