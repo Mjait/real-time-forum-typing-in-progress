@@ -17,12 +17,14 @@ import (
 type AuthService struct {
 	userRepo    repository.UserRepository
 	sessionRepo repository.UserSessionRepository
+	socketservice WebSocketService
 }
 
-func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.UserSessionRepository) *AuthService {
+func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.UserSessionRepository, socketservice WebSocketService) *AuthService {
 	return &AuthService{
 		userRepo:    userRepo,
 		sessionRepo: sessionRepo,
+		socketservice: socketservice,
 	}
 }
 
@@ -105,6 +107,9 @@ func (s *AuthService) Login(email, password string) (string, *entity.User, error
 	}
 
 	s.sessionRepo.DeleteAllUserSessions(user.ID)
+	for _, conn := range s.socketservice.Clients[user.ID].Conn {
+			conn.Close()
+	} 
 
 	token, err := s.generateSessionToken()
 	if err != nil {

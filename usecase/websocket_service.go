@@ -14,7 +14,7 @@ import (
 
 type Client struct {
 	ID   uuid.UUID
-	Conn *websocket.Conn
+	Conn []websocket.Conn
 }
 
 type WebSocketService struct {
@@ -34,7 +34,11 @@ func NewWebSocketService(Pserv *PostService, message repository.MessageRepositor
 
 func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 	s.Mutex.Lock()
-	s.Clients[id] = &Client{ID: id, Conn: conn}
+	if client, ok := s.Clients[id]; ok {
+		client.Conn = append(client.Conn, *conn)
+	} else {
+		s.Clients[id] = &Client{ID: id, Conn: []websocket.Conn{*conn}}
+	}
 	var connected entity.FriendConnectionMsg
 	user, err := s.PostService.userRepo.GetByID(id)
 	if err != nil {
@@ -80,8 +84,8 @@ func (s *WebSocketService) RegisterClient(id uuid.UUID, conn *websocket.Conn) {
 func (s *WebSocketService) UnregisterClient(user *entity.User) {
 	s.Mutex.Lock()
 	defer s.Mutex.Unlock()
-	if client, ok := s.Clients[user.ID]; ok {
-		client.Conn.Close()
+	for _, conn := range s.Clients[user.ID].Conn {
+		conn.Close()
 		delete(s.Clients, user.ID)
 		log.Printf("Client disconnected: %s", user.ID)
 	}
@@ -90,7 +94,7 @@ func (s *WebSocketService) UnregisterClient(user *entity.User) {
 	connected.UserID = user.ID
 	connected.Type = "friend_disconnected"
 	connected.NickName = user.NickName
-	
+
 	s.BrodcastMessage(user.ID, connected)
 }
 
@@ -102,11 +106,14 @@ func (s *WebSocketService) SendPrivate(to uuid.UUID, msg entity.Messages) {
 		msg.Delivred = false
 	} else {
 		data, _ := json.Marshal(msg)
-		if err := client.Conn.WriteMessage(websocket.TextMessage, data); err != nil {
-			log.Printf("Error sending to %s: %v", to, err)
-		} else {
-			msg.Delivred = true
+		for _, conn := range client.Conn {
+			if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
+				log.Printf("Error sending to %s: %v", to, err)
+			} else {
+				msg.Delivred = true
+			}
 		}
+
 	}
 	s.message.Creatmessage(msg)
 }
@@ -115,8 +122,10 @@ func (s *WebSocketService) BrodcastMessage(id uuid.UUID, message entity.FriendCo
 	data, _ := json.Marshal(message)
 	for Idcl, client := range s.Clients {
 		if Idcl != id {
-			if err := client.Conn.WriteMessage(websocket.TextMessage, data); err != nil {
-				log.Printf("Error sending to %s: %v", id, err)
+			for _, conn := range client.Conn {
+				if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
+					log.Printf("Error sending to %s: %v", id, err)
+				}
 			}
 		}
 	}
