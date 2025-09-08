@@ -1,6 +1,6 @@
 import { Post } from "./api_calls.js"
 import { socket, WS_EVENTS } from "./socket.js"
-import { debounce, throttle } from "./utils.js"
+import { throttle } from "./utils.js"
 
 let startMessages = 0
 const messagesPagination = 10
