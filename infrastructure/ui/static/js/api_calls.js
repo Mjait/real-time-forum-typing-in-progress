@@ -1,5 +1,3 @@
-import { Friend } from './friend.js'
-import { throttle } from './utils.js';
 export class Post {
 
     static async createPost(content, categories) {

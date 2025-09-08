@@ -182,7 +182,7 @@ export class Modals {
         })
     }
 
-    debounceTyping = debounce((id) => { socket.emit(WS_EVENTS.typingMessage, { to_userId: id }) }, 300)
+    debounceTyping = throttle((id) => { socket.emit(WS_EVENTS.typingMessage, { to_userId: id }) }, 1000)
 
     throttledLoadMoreMessages = throttle(async (element, friendId) => {
         try {

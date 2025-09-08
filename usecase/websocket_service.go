@@ -86,7 +86,6 @@ func (s *WebSocketService) RegisterClient(userId uuid.UUID, conn *websocket.Conn
 func (s *WebSocketService) UnregisterClient(user *entity.User) {
 	s.Mutex.Lock()
 	defer s.Mutex.Unlock()
-
 	for _, conn := range s.Clients[user.ID].Conn {
 		conn.Close()
 		delete(s.Clients, user.ID)
@@ -109,7 +108,6 @@ func (s *WebSocketService) SendPrivate(to uuid.UUID, msg entity.Messages) {
 		msg.Delivred = false
 	} else {
 		data, _ := json.Marshal(msg)
-
 		for _, conn := range client.Conn {
 			if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
 				log.Printf("Error sending to %s: %v", to, err)
@@ -117,6 +115,7 @@ func (s *WebSocketService) SendPrivate(to uuid.UUID, msg entity.Messages) {
 				msg.Delivred = true
 			}
 		}
+
 	}
 	s.message.Creatmessage(msg)
 }

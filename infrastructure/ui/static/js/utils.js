@@ -11,10 +11,15 @@ export function throttle(func, delay) {
 
 export function debounce(func, delay) {
     let timerId
+    let canCall = true
     return (...args) => {
+        if (canCall) {
+            func(...args)
+            canCall = false
+        }
         clearTimeout(timerId)
         timerId = setTimeout(() => {
-            func(...args)
-        }, delay);
+            canCall = true
+        }, delay)
     }
 }

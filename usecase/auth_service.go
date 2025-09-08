@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"log"
 	"strings"
 	"time"
 
@@ -15,14 +16,16 @@ import (
 )
 
 type AuthService struct {
-	userRepo    repository.UserRepository
-	sessionRepo repository.UserSessionRepository
+	userRepo      repository.UserRepository
+	sessionRepo   repository.UserSessionRepository
+	socketservice WebSocketService
 }
 
-func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.UserSessionRepository) *AuthService {
+func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.UserSessionRepository, socketservice *WebSocketService) *AuthService {
 	return &AuthService{
-		userRepo:    userRepo,
-		sessionRepo: sessionRepo,
+		userRepo:      userRepo,
+		sessionRepo:   sessionRepo,
+		socketservice: *socketservice,
 	}
 }
 
@@ -104,7 +107,14 @@ func (s *AuthService) Login(email, password string) (string, *entity.User, error
 		return "", nil, errors.New("incorrect password")
 	}
 
+	log.Print(user.ID)
+
 	s.sessionRepo.DeleteAllUserSessions(user.ID)
+	if client := s.socketservice.Clients[user.ID]; client != nil {
+		for _, conn := range client.Conn {
+			conn.Close()
+		}
+	}
 
 	token, err := s.generateSessionToken()
 	if err != nil {

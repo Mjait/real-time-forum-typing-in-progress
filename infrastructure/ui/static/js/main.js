@@ -1,7 +1,7 @@
 import { Post } from './api_calls.js'
 import { Modals } from './modals.js'
 import { WS_EVENTS, socket } from "./socket.js";
-import { throttle, debounce } from './utils.js';
+import { throttle} from './utils.js';
 class ForumApp {
     constructor() {
         this.modals = new Modals();
