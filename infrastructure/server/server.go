@@ -41,15 +41,19 @@ func MyServer(db *sql.DB) *http.Server {
 	post_category_infra_repo := infra_repository.NewSQLitePostAggregateRepository(db, &post_infra_repo, &postCategory_infra_repo,
 		&user_infra_repo, &post_reaction_infra_repo, &comment_infra_repo)
 
-	auth_usecase := usecase.NewAuthService(user_infra_repo, session_infra_repo)
-	post_rate_limiter := usecase.NewPostRateLimiter()
-	post_usecase := usecase.NewPostService(&post_infra_repo, &user_infra_repo, &category_infra_repo, &post_category_infra_repo, &post_reaction_infra_repo, &session_infra_repo, post_rate_limiter)
+		post_rate_limiter := usecase.NewPostRateLimiter()
+		post_usecase := usecase.NewPostService(&post_infra_repo, &user_infra_repo, &category_infra_repo, &post_category_infra_repo, &post_reaction_infra_repo, &session_infra_repo, post_rate_limiter)
+		websocket_service := usecase.NewWebSocketService(post_usecase, message_infra_repo)
+
+	auth_usecase := usecase.NewAuthService(user_infra_repo, session_infra_repo, *websocket_service)
+	
+	
 	comment_rate_limiter := usecase.NewCommentRateLimiter()
 	comment_usecase := usecase.NewCommentService(user_infra_repo, comment_infra_repo, post_infra_repo, session_infra_repo, comment_reaction_infra_repo, comment_rate_limiter)
 	category_usecase := usecase.NewCategoryService(category_infra_repo, postCategory_infra_repo, session_infra_repo, user_infra_repo)
 
 	message_service := usecase.NewMessageservice(user_infra_repo, message_infra_repo)
-	websocket_service := usecase.NewWebSocketService(post_usecase, message_infra_repo)
+
 	user_service := usecase.NewUserService(user_infra_repo, message_infra_repo, websocket_service)
 
 	auth_controller := controller.NewAuthController(auth_usecase, post_usecase, tmpl1)
