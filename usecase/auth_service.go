@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"log"
 	"strings"
 	"time"
 
@@ -15,21 +16,23 @@ import (
 )
 
 type AuthService struct {
-	userRepo    repository.UserRepository
-	sessionRepo repository.UserSessionRepository
+	userRepo      repository.UserRepository
+	sessionRepo   repository.UserSessionRepository
+	socketservice WebSocketService
 }
 
-func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.UserSessionRepository) *AuthService {
+func NewAuthService(userRepo repository.UserRepository, sessionRepo repository.UserSessionRepository, socketservice *WebSocketService) *AuthService {
 	return &AuthService{
-		userRepo:    userRepo,
-		sessionRepo: sessionRepo,
+		userRepo:      userRepo,
+		sessionRepo:   sessionRepo,
+		socketservice: *socketservice,
 	}
 }
 
-func (s *AuthService) Signup(name, email, password string) (*entity.User, error) {
+func (s *AuthService) Signup(nickname, firstName, lastName string, age uint8, gender string, email, password string) (*entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if !isValidEmail(email) {
-		return nil, errors.New("invalid email format. Make sure it follows the pattern: name@domain.com")
+		return nil, errors.New("invalid email format")
 	}
 
 	_, err := s.userRepo.GetByEmail(email)
@@ -37,17 +40,32 @@ func (s *AuthService) Signup(name, email, password string) (*entity.User, error)
 		return nil, errors.New("user already exists")
 	}
 
-	if len(name) < 3 || len(name) > 9 {
-		return nil, errors.New("name should be between 3 and 9 characters")
+	nickname = strings.TrimSpace(nickname)
+	if len(nickname) < 3 || len(nickname) > 20 {
+		return nil, errors.New("nickname should be between 3 and 20 characters")
 	}
-	name = strings.TrimSpace(name)
-	if !isValidName(name) {
-		return nil, errors.New("name should contain only letters and numbers")
+
+	firstName = strings.TrimSpace(firstName)
+	if len(firstName) < 2 || len(firstName) > 50 {
+		return nil, errors.New("first name should be between 2 and 50 characters")
+	}
+
+	lastName = strings.TrimSpace(lastName)
+	if len(lastName) < 2 || len(lastName) > 50 {
+		return nil, errors.New("last name should be between 2 and 50 characters")
+	}
+
+	if age < 13 || age > 120 {
+		return nil, errors.New("age must be between 13 and 120")
+	}
+
+	if gender != "m" && gender != "f" {
+		return nil, errors.New("gender must be male or female")
 	}
 
 	password = strings.TrimSpace(password)
 	if len(password) < 6 || len(password) > 64 {
-		return nil, errors.New("password should be between 4 and 64 characters")
+		return nil, errors.New("password should be between 6 and 64 characters")
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -56,7 +74,11 @@ func (s *AuthService) Signup(name, email, password string) (*entity.User, error)
 	}
 
 	user := &entity.User{
-		UserName:     name,
+		NickName:     nickname,
+		FirstName:    firstName,
+		LastName:     lastName,
+		Age:          age,
+		Gender:       gender,
 		Email:        email,
 		PasswordHash: string(hashedPassword),
 		CreatedAt:    time.Now(),
@@ -85,7 +107,14 @@ func (s *AuthService) Login(email, password string) (string, *entity.User, error
 		return "", nil, errors.New("incorrect password")
 	}
 
+	log.Print(user.ID)
+
 	s.sessionRepo.DeleteAllUserSessions(user.ID)
+	if client := s.socketservice.Clients[user.ID]; client != nil {
+		for _, conn := range client.Conn {
+			conn.Close()
+		}
+	}
 
 	token, err := s.generateSessionToken()
 	if err != nil {

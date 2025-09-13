@@ -110,7 +110,7 @@ func (ps *PostService) CreatePost(token string, content string, categoryIDs []*u
 
 	post := &entity.Post{
 		UserID:     user.ID,
-		Username:   user.UserName,
+		Username:   user.NickName,
 		Content:    content,
 		Categories: categories,
 		CreatedAt:  time.Now(),
@@ -170,7 +170,7 @@ func (ps PostService) ReactToPost(postID uuid.UUID, token string, reaction bool)
 		CreatedAt: time.Now(),
 	}
 
-	ps.postReactionRepo.Create(PostReaction)
+	err = ps.postReactionRepo.Create(PostReaction)
 	if err != nil {
 		return nil, err
 	}
@@ -197,6 +197,35 @@ func (pc *PostService) GetUserFromSessionToken(token string) (*entity.User, erro
 	}
 
 	return user, nil
+}
+
+func (pc *PostService) GetPostsWithPagination(postsStart, postsEnd uint32) ([]*entity.PostWithDetails, error) {
+	posts, err := pc.postRepo.GetWithPagination(postsStart, postsEnd)
+	if err != nil {
+		return nil, err
+	}
+	var p []*entity.PostWithDetails
+	for _, post := range posts {
+		pd, err := pc.postAggregateRepo.GetPostWithAllDetails(post.ID)
+		if err != nil {
+			return nil, err
+		}
+		p = append(p, pd)
+	}
+	return p, nil
+}
+
+func (pc *PostService) GetPostReactions(postId *uuid.UUID) (int, int, error) {
+	likeCount, err := pc.postReactionRepo.GetLikeCountByPostID(*postId)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	dislikeCount, err := pc.postReactionRepo.GetDislikeCountByPostID(*postId)
+	if err != nil {
+		return 0, 0, err
+	}
+	return likeCount, dislikeCount, nil
 }
 
 func (ps *PostService) GetPostsWithDetailsByCategoryID(categoryID uuid.UUID) ([]*entity.PostWithDetails, error) {

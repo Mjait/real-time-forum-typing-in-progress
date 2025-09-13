@@ -21,13 +21,18 @@ func RunMigrations(db *sql.DB) {
 	createUserSessionsTable(db)
 	createCommentReactionTable(db)
 	createPostReactionTable(db)
+	createMessagesTable(db)
 }
 
 func createUsersTable(db *sql.DB) {
 	query := `
 	CREATE TABLE IF NOT EXISTS user (
 		id CHAR(36) NOT NULL,
-		user_name TEXT NOT NULL,
+		nickname TEXT NOT NULL,
+		firstName TEXT NOT NULL,
+		lastName TEXT NOT NULL,
+		age INTEGER NOT NULL,
+		gender CHAR(1) NOT NULL,
 		email TEXT NOT NULL,
 		password_hash TEXT NOT NULL,
 		created_at DATETIME NOT NULL,
@@ -190,3 +195,27 @@ func createPostReactionTable(db *sql.DB) {
 		log.Fatal("Failed to create post_reaction table:", err)
 	}
 }
+
+
+func createMessagesTable(db *sql.DB) {
+	query := `
+	CREATE TABLE IF NOT EXISTS messages (
+		id CHAR(36) NOT NULL,
+		conversation_id CHAR(36) NOT NULL,
+		content TEXT NOT NULL,
+		from_userId CHAR(36) NOT NULL,
+		to_userId CHAR(36) NOT NULL,
+		send_at DATETIME NOT NULL,
+		delivred BOOLEAN NOT NULL,
+		PRIMARY KEY(id),
+		FOREIGN KEY(from_userId) REFERENCES user(id),
+		FOREIGN KEY(to_userId) REFERENCES user(id)
+	);
+	`
+	_, err := db.Exec(query)
+	if err != nil {
+		log.Fatal("Failed to create messages table:", err)
+	}
+}
+
+

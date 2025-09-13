@@ -16,16 +16,13 @@
                 <a href="/" class="logo-box">Foroom</a>
             </div>
             <div class="auth-buttons">
-                <a href="/login">Login</a>
-                <a href="/signup">Sign Up</a>
+                <button id="auth-toggle" class="btn">Login</button>
             </div>
         </div>
     </header>
 
     <main>
-        <div class="notification">
-            
-        </div>
+        <div class="notification"></div>
         <div class="content-area">
             <!-- Filter Section -->
             <div class="filter-card">
@@ -64,6 +61,7 @@
                         </label>
                     </div>
                     <button type="submit" class="btn filter-posts">Apply Filters</button>
+                    <button type="button" class="btn all-posts">Cancel Filters</button>
                 </form>
             </div>
 
@@ -91,7 +89,7 @@
                         <div class="category-grid">
                             <label class="category-tag">
                                 <input type="checkbox" name="categories" value="technology">
-                                <span>Technology</span>
+                                <span>technology</span>
                             </label>
                             <label class="category-tag">
                                 <input type="checkbox" name="categories" value="gaming">
