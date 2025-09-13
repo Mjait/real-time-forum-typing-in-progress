@@ -119,7 +119,7 @@ export class Modals {
             </div>
             <div class="modal-messages-list"></div>
             <div class="typing-indicator" style="display: none;">
-                <span>typing...</span>
+                <span>${friendUsername} is typing...</span>
             </div>
             <form class="modal-message-form">
                 <textarea placeholder="Type a message..." class="form-input" rows="2"></textarea>

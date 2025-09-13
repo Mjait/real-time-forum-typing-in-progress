@@ -184,7 +184,6 @@ class ForumApp {
 
     handleScroll() {
         if (this.state.isFiltered) return
-        if (!this.state.isAuthenticated) return
         if ((window.innerHeight + window.scrollY >= document.body.offsetHeight - 300)) {
             this.throttledLoadMore()
         }

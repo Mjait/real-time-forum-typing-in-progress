@@ -187,15 +187,17 @@ body {
     font-size: 0.75rem;
     color: var(--text-secondary);
     font-style: italic;
-    animation: fadeIn 0.3s ease;
+    animation: fadeInOut 2s ease-in-out infinite;
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
+@keyframes fadeInOut {
+
+    0%,
+    100% {
+        opacity: 0.4;
     }
 
-    to {
+    50% {
         opacity: 1;
     }
 }
